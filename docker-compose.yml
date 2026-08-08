@@ -1,0 +1,48 @@
+# ==============================================================================
+# DataBridgeAI — Docker Compose
+# ==============================================================================
+# Purpose: Orchestrates all platform services in a unified development and
+# production environment. Each service is defined but commented out until
+# the corresponding Dockerfile is implemented.
+#
+# Future Services:
+#   - frontend:  Next.js web application (port 3000)
+#   - backend:   Node.js/Express API server (port 4000)
+#   - ai:        Python FastAPI AI service (port 8000)
+#   - postgres:  PostgreSQL database (port 5432)
+#   - redis:     Redis cache and session store (port 6379)
+#   - nginx:     Reverse proxy with SSL termination (ports 80/443)
+#
+# Usage:
+#   docker-compose up -d          # Start all services
+#   docker-compose down           # Stop all services
+#   docker-compose logs -f        # Follow logs
+# ==============================================================================
+
+version: "3.9"
+
+# ==============================================================================
+# Services will be added here as each component is implemented.
+# See infrastructure/docker/ for per-service Dockerfile locations.
+# ==============================================================================
+services: {}
+
+# ==============================================================================
+# Networks
+# ------------------------------------------------------------------------------
+# A shared bridge network ensures all services can communicate by service name.
+# ==============================================================================
+networks:
+  databridgeai-network:
+    driver: bridge
+
+# ==============================================================================
+# Volumes
+# ------------------------------------------------------------------------------
+# Named volumes persist data across container restarts.
+# ==============================================================================
+volumes:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local

@@ -1,0 +1,64 @@
+# ==============================================================================
+# DataBridgeAI — CI Build Workflow
+# ==============================================================================
+# Purpose: Builds all services on every push and pull request to ensure
+# the codebase compiles and builds successfully before merge.
+#
+# Future Responsibilities:
+#   - Build frontend (next build)
+#   - Verify backend starts successfully
+#   - Verify AI service starts successfully
+#   - Run unit tests for all services
+#   - Build Docker images (on main branch only)
+#
+# Trigger: Push to main, Pull requests to main
+# ==============================================================================
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: Build All Services
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # -----------------------------------------------------------------------
+      # Future Steps:
+      # -----------------------------------------------------------------------
+      # - name: Set up Node.js
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version: '20'
+      #
+      # - name: Build frontend
+      #   run: cd apps/frontend && npm ci && npm run build
+      #
+      # - name: Set up Python
+      #   uses: actions/setup-python@v5
+      #   with:
+      #     python-version: '3.12'
+      #
+      # - name: Install AI service deps
+      #   run: cd apps/ai-service && pip install -r requirements.txt
+      #
+      # - name: Run frontend tests
+      #   run: cd apps/frontend && npm test
+      #
+      # - name: Run backend tests
+      #   run: cd apps/backend && npm test
+      #
+      # - name: Run AI service tests
+      #   run: cd apps/ai-service && pytest
+      # -----------------------------------------------------------------------
+
+      - name: Placeholder
+        run: echo "Build workflow will be configured in Phase 2"

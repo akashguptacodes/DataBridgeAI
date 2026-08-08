@@ -1,0 +1,206 @@
+// =============================================================================
+// DataBridgeAI — Prisma Schema
+// =============================================================================
+// Description: Multi-tenant database schema for the SaaS application.
+// Database: PostgreSQL
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// ENUMS
+// -----------------------------------------------------------------------------
+
+enum TenantStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum DatabaseType {
+  POSTGRES
+  MYSQL
+  SQLSERVER
+}
+
+enum AIProvider {
+  OPENAI
+  GEMINI
+  CLAUDE
+  OLLAMA
+}
+
+enum RoleType {
+  OWNER
+  ADMIN
+  ANALYST
+  VIEWER
+}
+
+// -----------------------------------------------------------------------------
+// CORE MODELS
+// -----------------------------------------------------------------------------
+
+model Tenant {
+  id        String       @id @default(uuid())
+  name      String
+  slug      String       @unique
+  logo      String?
+  status    TenantStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  // Relationships
+  members             TenantMember[]
+  databaseConnections DatabaseConnection[]
+  aiConfigurations    AIConfiguration[]
+  chatSessions        ChatSession[]
+  auditLogs           AuditLog[]
+
+  @@index([slug])
+}
+
+model User {
+  id                String   @id @default(uuid())
+  name              String
+  email             String   @unique
+  encryptedPassword String
+  avatar            String?
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relationships
+  memberships  TenantMember[]
+  chatSessions ChatSession[]
+  auditLogs    AuditLog[]
+
+  @@index([email])
+}
+
+model TenantMember {
+  id       String   @id @default(uuid())
+  userId   String
+  tenantId String
+  roleId   RoleType @default(VIEWER)
+  joinedAt DateTime @default(now())
+
+  // Relationships
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tenantId])
+  @@index([tenantId])
+  @@index([userId])
+}
+
+// -----------------------------------------------------------------------------
+// SETTINGS MODELS
+// -----------------------------------------------------------------------------
+
+model DatabaseConnection {
+  id                String       @id @default(uuid())
+  tenantId          String
+  databaseType      DatabaseType
+  host              String
+  port              Int
+  databaseName      String
+  username          String
+  encryptedPassword String
+  sslEnabled        Boolean      @default(true)
+  status            String       @default("DISCONNECTED") // e.g., CONNECTED, FAILED
+  lastChecked       DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  // Relationships
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model AIConfiguration {
+  id              String     @id @default(uuid())
+  tenantId        String
+  provider        AIProvider
+  managed         Boolean    @default(false)
+  encryptedApiKey String?
+  model           String
+  temperature     Float      @default(0.7)
+  maxTokens       Int        @default(2048)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  // Relationships
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, provider])
+  @@index([tenantId])
+}
+
+// -----------------------------------------------------------------------------
+// CHAT MODELS
+// -----------------------------------------------------------------------------
+
+model ChatSession {
+  id        String   @id @default(uuid())
+  tenantId  String
+  userId    String
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([tenantId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id            String   @id @default(uuid())
+  sessionId     String
+  role          String // e.g., 'user', 'assistant', 'system'
+  content       String   @db.Text
+  toolUsed      String?
+  tokenUsage    Int?
+  executionTime Int? // In milliseconds
+  createdAt     DateTime @default(now())
+
+  // Relationships
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+// -----------------------------------------------------------------------------
+// AUDIT MODELS
+// -----------------------------------------------------------------------------
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  tenantId  String
+  userId    String
+  action    String
+  resource  String
+  metadata  Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  // Relationships
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([tenantId, resource])
+}

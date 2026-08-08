@@ -1,0 +1,7 @@
+{
+  "name": "@databridgeai/shared-config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DataBridgeAI — Shared environment configuration loader used across frontend and backend applications.",
+  "main": "index.js"
+}

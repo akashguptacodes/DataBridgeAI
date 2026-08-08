@@ -1,0 +1,47 @@
+# ==============================================================================
+# DataBridgeAI — AI Service Dependencies
+# ==============================================================================
+# Purpose: Python package requirements for the FastAPI AI service.
+#
+# Why this file exists:
+#   pip install -r requirements.txt installs all dependencies needed to run
+#   the AI service. Pinning major versions ensures reproducible builds while
+#   allowing patch updates for security fixes.
+#
+# Dependency Categories:
+#   - Web Framework: FastAPI + Uvicorn for the HTTP API
+#   - AI/ML: LangChain + LangGraph for agent orchestration
+#   - MCP: FastMCP for Model Context Protocol server/client
+#   - Validation: Pydantic for request/response schemas
+#   - Database: asyncpg for async PostgreSQL (if needed)
+#   - Utilities: python-dotenv, httpx for config and HTTP calls
+# ==============================================================================
+
+# Web Framework
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+
+# AI / LLM
+langchain>=0.2.0
+langgraph>=0.1.0
+langchain-openai>=0.1.0
+langchain-google-genai>=1.0.0
+
+# MCP (Model Context Protocol)
+fastmcp>=0.1.0
+
+# Validation & Serialization
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# HTTP Client
+httpx>=0.27.0
+
+# Environment Configuration
+python-dotenv>=1.0.0
+
+# Async Support
+asyncio-extras>=1.3.0
+
+# Logging
+structlog>=24.1.0

@@ -1,0 +1,63 @@
+# ==============================================================================
+# DataBridgeAI — CI Lint Workflow
+# ==============================================================================
+# Purpose: Runs linters across all services on every push and pull request
+# to enforce code quality standards before merge.
+#
+# Future Responsibilities:
+#   - ESLint for frontend (apps/frontend)
+#   - ESLint for backend (apps/backend)
+#   - Ruff for AI service (apps/ai-service)
+#   - Fail the pipeline if any linter reports errors
+#
+# Trigger: Push to main, Pull requests to main
+# ==============================================================================
+
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint All Services
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # -----------------------------------------------------------------------
+      # Future Steps:
+      # -----------------------------------------------------------------------
+      # - name: Set up Node.js
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version: '20'
+      #
+      # - name: Install frontend deps
+      #   run: cd apps/frontend && npm ci
+      #
+      # - name: Lint frontend
+      #   run: cd apps/frontend && npm run lint
+      #
+      # - name: Install backend deps
+      #   run: cd apps/backend && npm ci
+      #
+      # - name: Lint backend
+      #   run: cd apps/backend && npm run lint
+      #
+      # - name: Set up Python
+      #   uses: actions/setup-python@v5
+      #   with:
+      #     python-version: '3.12'
+      #
+      # - name: Lint AI service
+      #   run: cd apps/ai-service && pip install ruff && ruff check .
+      # -----------------------------------------------------------------------
+
+      - name: Placeholder
+        run: echo "Lint workflow will be configured in Phase 2"

@@ -1,0 +1,7 @@
+{
+  "name": "@databridgeai/shared-types",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DataBridgeAI — Shared type definitions (JSDoc) used across the frontend and backend applications.",
+  "main": "index.js"
+}
