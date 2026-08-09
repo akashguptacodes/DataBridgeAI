@@ -40,29 +40,72 @@ company2.databridgeai.com  →  Isolated tenant with its own data and config
 
 ## 🏗️ Architecture
 
+```text
+Next.js Frontend (UI & Chat Interface)
+       ↓
+Node.js/Express Backend (API Gateway)
+       ↓
+Python FastAPI AI Service (Endpoint: /api/v1/agent/run)
+       ↓
+LangGraph Agent (Orchestration & State Management)
+       ↓
+MCP Client (stdio transport)
+       ↓
+┌────────────────────────────────────────────────────────┐
+│                      MCP Servers                       │
+│ - Database MCP (SQL Generation & Execution)            │
+│ - Document RAG MCP (Semantic Search)                   │
+│ - Chart MCP (Matplotlib Visualization)                 │
+└────────────────────────────────────────────────────────┘
+       ↓
+Results (Data, Text, Chart paths) fetched into Graph State
+       ↓
+Gemini LLM (Synthesizes Final Answer)
+       ↓
+Node.js/Express Backend (Formats Chart Path)
+       ↓
+Next.js Frontend (Renders Text & Chart Image)
 ```
-Next.js Frontend
+
+### Document Upload Flow
+```text
+Frontend (File Input)
        ↓
-Node.js/Express Backend
+Express Backend (Multer Temp Storage)
        ↓
-Python FastAPI AI Service
+Python AI Service (/ingest)
        ↓
-LangGraph Agent  →  MCP Client
+MCP Client
        ↓
-┌──────────────────────────────┐
-│  Database MCP   │ GitHub MCP │
-│  Filesystem MCP │ Charts MCP │
-│       Future MCP Servers     │
-└──────────────────────────────┘
+Document RAG MCP (Text Extraction, Chunking, Embedding)
        ↓
-  Client Databases
+Qdrant Vector Database
 ```
+**Why process documents in the AI Service/MCP?**
+The Express backend acts solely as an API gateway. Document processing (PDF parsing, text chunking, and embedding generation) is computationally intensive and intrinsically tied to the AI pipeline. By delegating this to the Document RAG MCP, we keep the Node.js event loop unblocked and centralize our AI logic.
+
+### Chat Persistence & Isolation
+```text
+User  →  Conversation  →  Messages  →  AI Service  →  LangGraph  →  MCP
+```
+- **Conversation & Message Models**: Chat history is persisted in PostgreSQL using Prisma. 
+- **Tenant Isolation**: Every Conversation is strictly bound to a `tenantId` and `userId`.
+- **Flow**: When a user sends a message, the Express backend saves the USER message, forwards the query to the Python AI service, and then saves the ASSISTANT message (including serialized chart references) before returning the response. The AI Service remains completely stateless, leaving Express responsible for all state and auth.
+
+### Tenant Isolation Security
+```text
+Request → Authentication → Current User → Current Tenant → Tenant-scoped operation → Database / RAG / AI
+```
+Tenant IDs are strictly derived from the authenticated session (via backend headers, JWTs, or cookies). The backend never trusts a `tenant_id` provided in a frontend request body or query parameter. 
+- **Database MCP**: Fetches the specific tenant's database connection dynamically from the backend context, ensuring isolated analytic queries. 
+- **Document RAG MCP**: Scopes vector searches entirely to the `tenant_id` securely injected by the backend.
 
 **Key Principles:**
 - The frontend **never** communicates directly with databases
+- Express acts strictly as a secure gateway, not containing AI logic
 - All AI communication flows through the dedicated Python AI Service
 - Multi-tenancy is enforced at every layer
-- MCP Servers provide secure, sandboxed data access
+- MCP Servers provide secure, sandboxed data access (e.g. Chart MCP cannot access DB)
 
 ---
 

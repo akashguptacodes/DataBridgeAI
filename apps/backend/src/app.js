@@ -71,10 +71,13 @@ app.use('/health', healthRoutes);
 // Auth routes
 app.use(`${API_PREFIX}/auth`, authRoutes);
 
-// Placeholder routes (To be implemented)
-// app.use(`${API_PREFIX}/tenant`, tenantRoutes);
-// app.use(`${API_PREFIX}/user`, userRoutes);
-// app.use(`${API_PREFIX}/chat`, chatRoutes);
+import chatRoutes from './routes/chat/index.js';
+import documentRoutes from './routes/documents/index.js';
+import conversationRoutes from './routes/conversations/index.js';
+
+app.use(`${API_PREFIX}/chat`, chatRoutes);
+app.use(`${API_PREFIX}/documents`, documentRoutes);
+app.use(`${API_PREFIX}/conversations`, conversationRoutes);
 // app.use(`${API_PREFIX}/billing`, billingRoutes);
 // app.use(`${API_PREFIX}/settings`, settingsRoutes);
 // app.use(`${API_PREFIX}/admin`, adminRoutes);

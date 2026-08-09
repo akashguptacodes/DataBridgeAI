@@ -2,7 +2,7 @@ import json
 import time
 import psycopg2
 import sys
-from db import get_connection
+from db import get_connection, get_tenant_connection
 
 def log_error(msg: str):
     # Print errors to stderr so it doesn't break the MCP stdio protocol
@@ -22,10 +22,10 @@ def is_safe_query(sql: str) -> bool:
             return False
     return True
 
-def list_tables() -> str:
+def list_tables(tenant_id: str) -> str:
     start_time = time.time()
     try:
-        conn = get_connection()
+        conn = get_tenant_connection(tenant_id)
         with conn.cursor() as cursor:
             cursor.execute("""
                 SELECT table_name 
@@ -47,10 +47,10 @@ def list_tables() -> str:
         log_error(str(e))
         return f"Error: {str(e)}"
 
-def describe_table(table_name: str) -> str:
+def describe_table(tenant_id: str, table_name: str) -> str:
     start_time = time.time()
     try:
-        conn = get_connection()
+        conn = get_tenant_connection(tenant_id)
         with conn.cursor() as cursor:
             cursor.execute("""
                 SELECT column_name, data_type, is_nullable
@@ -72,7 +72,7 @@ def describe_table(table_name: str) -> str:
         log_error(str(e))
         return f"Error: {str(e)}"
 
-def execute_query(sql: str) -> str:
+def execute_query(tenant_id: str, sql: str) -> str:
     start_time = time.time()
     
     if not is_safe_query(sql):
@@ -80,7 +80,7 @@ def execute_query(sql: str) -> str:
         return "Error: Invalid SQL. Only SELECT queries are permitted."
         
     try:
-        conn = get_connection()
+        conn = get_tenant_connection(tenant_id)
         with conn.cursor() as cursor:
             cursor.execute(sql)
             results = cursor.fetchall()

@@ -25,19 +25,19 @@ except Exception as e:
 # 2. Expose Database Tools
 
 @mcp.tool()
-def list_tables() -> str:
-    """Returns a list of all public tables in the database."""
-    return database_tools.list_tables()
+def list_tables(tenant_id: str) -> str:
+    """Returns a list of all public tables in the database for the current tenant."""
+    return database_tools.list_tables(tenant_id)
 
 @mcp.tool()
-def describe_table(table_name: str) -> str:
+def describe_table(tenant_id: str, table_name: str) -> str:
     """Returns the schema (columns, data types, nullable) of a specific table."""
-    return database_tools.describe_table(table_name)
+    return database_tools.describe_table(tenant_id, table_name)
 
 @mcp.tool()
-def execute_query(sql: str) -> str:
+def execute_query(tenant_id: str, sql: str) -> str:
     """Executes a SELECT query and returns the results as JSON."""
-    return database_tools.execute_query(sql)
+    return database_tools.execute_query(tenant_id, sql)
 
 if __name__ == "__main__":
     try:

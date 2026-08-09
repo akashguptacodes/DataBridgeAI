@@ -10,7 +10,7 @@
 
 "use client";
 
-import { LayoutDashboard, MessageSquare, Settings, CreditCard, Users } from "lucide-react";
+import { LayoutDashboard, MessageSquare, Settings, CreditCard, Users, FileText } from "lucide-react";
 import { useSidebar } from "@/contexts/sidebar-context";
 import { NavLink } from "./nav-link";
 import { Logo } from "@/components/common/logo";
@@ -30,6 +30,7 @@ const navGroups: NavGroup[] = [
     items: [
       { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
       { label: "AI Chat", href: "/chat", icon: MessageSquare, badge: "New" },
+      { label: "Documents", href: "/documents", icon: FileText },
     ],
   },
   {
