@@ -43,7 +43,24 @@ app.use(limiter);
 
 // Cross-Origin Resource Sharing
 app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*', // Should be restricted in production
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    // In development, allow any localhost or 127.0.0.1 origin
+    if (origin.match(/^https?:\/\/(.*?\.)?localhost(:\d+)?$/) || origin.match(/^https?:\/\/127\.0\.0\.1(:\d+)?$/)) {
+      return callback(null, true);
+    }
+    
+    // Allow production FRONTEND_URL if set
+    if (process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL) {
+      return callback(null, true);
+    }
+    
+    // In production, you would check against a list of allowed tenant domains here
+    // For now, if we are in dev we might just allow all, but restricting is better
+    return callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
 }));
 
@@ -74,13 +91,14 @@ app.use(`${API_PREFIX}/auth`, authRoutes);
 import chatRoutes from './routes/chat/index.js';
 import documentRoutes from './routes/documents/index.js';
 import conversationRoutes from './routes/conversations/index.js';
+import { adminRouter } from './routes/admin/index.js';
 
 app.use(`${API_PREFIX}/chat`, chatRoutes);
 app.use(`${API_PREFIX}/documents`, documentRoutes);
 app.use(`${API_PREFIX}/conversations`, conversationRoutes);
 // app.use(`${API_PREFIX}/billing`, billingRoutes);
 // app.use(`${API_PREFIX}/settings`, settingsRoutes);
-// app.use(`${API_PREFIX}/admin`, adminRoutes);
+app.use(`${API_PREFIX}/admin`, adminRouter);
 
 /**
  * 3. Error Handling

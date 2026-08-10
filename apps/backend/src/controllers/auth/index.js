@@ -13,72 +13,84 @@ import { successResponse } from '../../utils/response.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { config } from '../../config/env.js';
 
-// Cookie options for the Refresh Token
-const cookieOptions = {
-  httpOnly: true, // Prevents XSS attacks (JS cannot access)
-  secure: config.isProduction, // HTTPS only in production
-  sameSite: 'lax', // CSRF protection
+const accessCookieOptions = {
+  httpOnly: true,
+  secure: config.isProduction,
+  sameSite: 'lax',
+  maxAge: 15 * 60 * 1000, // 15 minutes
+  path: '/',
+};
+
+const refreshCookieOptions = {
+  httpOnly: true,
+  secure: config.isProduction,
+  sameSite: 'lax',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  path: '/',
 };
 
 export const authController = {
   signup: asyncHandler(async (req, res) => {
-    const result = await authService.register(req.body);
+    if (!req.tenant) {
+      return res.status(400).json({ error: 'Tenant context is missing. Please sign up through a valid tenant subdomain.' });
+    }
 
-    // Set refresh token in cookie
-    res.cookie('refreshToken', result.refreshToken, cookieOptions);
+    const { name, email, password } = req.body;
+    const result = await authService.register({ name, email, password, tenantId: req.tenant.id });
 
-    // Remove sensitive data before sending
+    res.cookie('accessToken', result.accessToken, accessCookieOptions);
+    res.cookie('refreshToken', result.refreshToken, refreshCookieOptions);
+
     result.user.encryptedPassword = undefined;
 
     res.status(201).json(successResponse('Signup successful', {
       user: result.user,
-      tenant: result.tenant,
-      accessToken: result.accessToken,
     }));
   }),
 
   login: asyncHandler(async (req, res) => {
     const result = await authService.login(req.body);
 
-    res.cookie('refreshToken', result.refreshToken, cookieOptions);
+    res.cookie('accessToken', result.accessToken, accessCookieOptions);
+    res.cookie('refreshToken', result.refreshToken, refreshCookieOptions);
+
     result.user.encryptedPassword = undefined;
 
     res.status(200).json(successResponse('Login successful', {
       user: result.user,
-      accessToken: result.accessToken,
     }));
   }),
 
   logout: asyncHandler(async (req, res) => {
-    res.cookie('refreshToken', 'none', {
-      ...cookieOptions,
-      expires: new Date(Date.now() + 10 * 1000), // Expire in 10s
-    });
-    
+    const clearOptions = { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/' };
+    res.cookie('accessToken', '', { ...clearOptions, expires: new Date(0) });
+    res.cookie('refreshToken', '', { ...clearOptions, expires: new Date(0) });
+
     res.status(200).json(successResponse('Logout successful'));
   }),
 
   refresh: asyncHandler(async (req, res) => {
-    // Read from cookies
     const token = req.cookies.refreshToken;
     const result = await authService.refreshToken(token);
 
-    res.status(200).json(successResponse('Token refreshed', {
-      accessToken: result.accessToken,
-    }));
+    res.cookie('accessToken', result.accessToken, accessCookieOptions);
+
+    res.status(200).json(successResponse('Token refreshed'));
   }),
 
   getMe: asyncHandler(async (req, res) => {
-    // req.user is attached by the authenticate middleware
-    // req.tenant is attached by the resolveTenant middleware
     const user = { ...req.user };
     user.encryptedPassword = undefined;
+
+    let role = req.userRole || 'UNKNOWN';
+    if (user.isPlatformAdmin) {
+      role = 'PLATFORM_ADMIN';
+    }
 
     res.status(200).json(successResponse('Current user retrieved', {
       user,
       tenant: req.tenant,
-      role: req.userRole || 'UNKNOWN',
+      role,
     }));
   }),
 

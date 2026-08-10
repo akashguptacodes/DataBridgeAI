@@ -15,9 +15,13 @@ import { BadRequestError, AuthenticationError } from '../../errors/index.js';
 
 export const authService = {
   /**
-   * Registers a new tenant and an owner user.
+   * Registers a new user to an existing tenant.
    */
-  async register({ name, email, password, tenantName, tenantSlug }) {
+  async register({ name, email, password, tenantId }) {
+    if (!tenantId) {
+      throw new BadRequestError('Tenant context is required to register');
+    }
+
     // 1. Check if user exists
     const existingUser = await authRepository.findUserByEmail(email);
     if (existingUser) {
@@ -28,16 +32,16 @@ export const authService = {
     const encryptedPassword = await hashPassword(password);
 
     // 3. Create in DB (Transaction)
-    const { user, tenant } = await authRepository.createTenantWithOwner(
+    const { user } = await authRepository.registerUserToTenant(
       { name, email, encryptedPassword },
-      { name: tenantName, slug: tenantSlug }
+      tenantId
     );
 
-    // 4. Generate Tokens (bound to User, not Tenant, because users can swap tenants)
+    // 4. Generate Tokens (bound to User)
     const accessToken = generateAccessToken({ userId: user.id });
     const refreshToken = generateRefreshToken({ userId: user.id });
 
-    return { user, tenant, accessToken, refreshToken };
+    return { user, accessToken, refreshToken };
   },
 
   /**

@@ -25,31 +25,26 @@ export const authRepository = {
   },
 
   /**
-   * Create a new tenant, a new user, and assign them as OWNER.
+   * Create a new user and assign them to an existing tenant.
    * Runs in a Prisma Transaction to ensure atomic creation.
    */
-  async createTenantWithOwner(userData, tenantData) {
+  async registerUserToTenant(userData, tenantId) {
     return prisma.$transaction(async (tx) => {
-      // 1. Create Tenant
-      const tenant = await tx.tenant.create({
-        data: tenantData,
-      });
-
-      // 2. Create User
+      // 1. Create User
       const user = await tx.user.create({
         data: userData,
       });
 
-      // 3. Create TenantMember (Owner)
+      // 2. Create TenantMember (USER role)
       const membership = await tx.tenantMember.create({
         data: {
           userId: user.id,
-          tenantId: tenant.id,
-          roleId: 'OWNER',
+          tenantId: tenantId,
+          roleId: 'USER', // Changed from OWNER as all employees are common
         },
       });
 
-      return { tenant, user, membership };
+      return { user, membership };
     });
   },
   

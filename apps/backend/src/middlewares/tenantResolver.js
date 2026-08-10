@@ -14,30 +14,41 @@ import { NotFoundError } from '../errors/index.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const resolveTenant = asyncHandler(async (req, res, next) => {
-  // 1. Prioritize x-tenant-slug header (usually injected by Edge Middleware/Proxy)
+  // 1. Try x-tenant-slug header first
   let slug = req.headers['x-tenant-slug'];
-
-  // 2. Fallback: Parse hostname if header is missing
+  
+  // 2. Fallback: Parse frontend host from x-forwarded-host, Origin or Referer
   if (!slug) {
-    const hostname = req.hostname || '';
+    let frontendHost = req.headers['x-forwarded-host'] || req.hostname || '';
+    const origin = req.headers.origin || req.headers.referer || '';
     
-    // Ignore direct IP, localhost, and root domains
-    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
+    if (!req.headers['x-forwarded-host'] && origin) {
+      try {
+        const url = new URL(origin);
+        frontendHost = url.hostname;
+      } catch (e) {
+        // ignore invalid urls
+      }
+    }
     
-    // Assuming root domain is databridgeai.com, subdomains are client.databridgeai.com
-    // In a real app, this logic might be more robust using a list of protected domains.
-    if (!isLocalhost && hostname.split('.').length >= 3) {
-      slug = hostname.split('.')[0];
+    const isLocalhost = frontendHost === 'localhost' || frontendHost === '127.0.0.1';
+    
+    if (!isLocalhost && frontendHost.split('.').length >= 2) {
+      slug = frontendHost.split('.')[0];
     }
   }
 
-  // If no slug is found, it means the user is hitting the root domain or an invalid endpoint.
-  // For multi-tenant SaaS, almost all API calls except root marketing require a tenant context.
+  // 3. Bypass tenant resolution for platform admin routes
+  if (slug === 'admin') {
+    req.tenant = null;
+    return next();
+  }
+
   if (!slug) {
     throw new NotFoundError('Tenant identifier not found in request');
   }
 
-  // 3. Lookup tenant in DB
+  // 4. Lookup tenant in DB
   const tenant = await prisma.tenant.findUnique({
     where: { slug }
   });
@@ -50,7 +61,7 @@ export const resolveTenant = asyncHandler(async (req, res, next) => {
     throw new NotFoundError('This tenant is inactive or suspended');
   }
 
-  // 4. Attach to Request
+  // 5. Attach to Request
   req.tenant = tenant;
   
   next();

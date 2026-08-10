@@ -40,11 +40,11 @@ export const config = Object.freeze({
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET,
   aiServiceUrl: process.env.AI_SERVICE_URL,
   redisUrl: process.env.REDIS_URL,
-  
+
   // Token expiration config
   accessTokenExpiresIn: '15m',
   refreshTokenExpiresIn: '7d',
-  
+
   // Computed values
   isDevelopment: process.env.NODE_ENV === 'development',
   isProduction: process.env.NODE_ENV === 'production',

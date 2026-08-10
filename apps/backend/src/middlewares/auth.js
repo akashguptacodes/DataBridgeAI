@@ -16,8 +16,13 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 export const authenticate = asyncHandler(async (req, res, next) => {
   let token;
 
-  // 1. Extract token from Header
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+  // 1. Extract token from cookie
+  if (req.cookies && req.cookies.accessToken) {
+    token = req.cookies.accessToken;
+  }
+
+  // 2. Fallback to Authorization header
+  if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
     token = req.headers.authorization.split(' ')[1];
   }
 
@@ -44,7 +49,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
 
     // 4. Attach user to request
     req.user = user;
-    
+
     next();
   } catch (error) {
     // Let global error handler format the JWT error
