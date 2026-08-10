@@ -28,20 +28,29 @@ export const adminController = {
 
   // POST /api/v1/admin/tenants
   createTenant: asyncHandler(async (req, res) => {
-    const { name, slug } = req.body;
+    const { email, slug } = req.body;
 
-    if (!name || !slug) {
-      return res.status(400).json({ error: 'Name and slug are required' });
+    if (!email || !slug) {
+      return res.status(400).json({ error: 'Email and slug are required' });
     }
 
-    // Check if slug is taken
-    const existing = await prisma.tenant.findUnique({ where: { slug } });
-    if (existing) {
+    // Check if slug or email is taken
+    const existingSlug = await prisma.tenant.findUnique({ where: { slug } });
+    if (existingSlug) {
       return res.status(400).json({ error: 'Tenant slug is already in use' });
     }
 
+    const existingEmail = await prisma.tenant.findUnique({ where: { email } });
+    if (existingEmail) {
+      return res.status(400).json({ error: 'Tenant email is already in use' });
+    }
+
+    // Using email as the initial name if name isn't provided, or we can just require a generic name.
+    // The user requested "create tenant by email and slug", so name might not be provided. We'll derive a name from the email.
+    const name = email.split('@')[0];
+
     const tenant = await prisma.tenant.create({
-      data: { name, slug },
+      data: { name, email, slug },
     });
 
     res.status(201).json(successResponse('Tenant created successfully', tenant));

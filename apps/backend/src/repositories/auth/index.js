@@ -29,23 +29,13 @@ export const authRepository = {
    * Runs in a Prisma Transaction to ensure atomic creation.
    */
   async registerUserToTenant(userData, tenantId) {
-    return prisma.$transaction(async (tx) => {
-      // 1. Create User
-      const user = await tx.user.create({
-        data: userData,
-      });
-
-      // 2. Create TenantMember (USER role)
-      const membership = await tx.tenantMember.create({
-        data: {
-          userId: user.id,
-          tenantId: tenantId,
-          roleId: 'USER', // Changed from OWNER as all employees are common
-        },
-      });
-
-      return { user, membership };
+    const user = await prisma.user.create({
+      data: {
+        ...userData,
+        tenantId: tenantId,
+      },
     });
+    return { user };
   },
   
   /**

@@ -33,14 +33,6 @@ const app = express();
 // Security Headers
 app.use(helmet());
 
-// Rate Limiting (Global basic limit, can be customized per route)
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100, // limit each IP to 100 requests per windowMs
-  message: 'Too many requests from this IP, please try again after 15 minutes',
-});
-app.use(limiter);
-
 // Cross-Origin Resource Sharing
 app.use(cors({
   origin: function (origin, callback) {
@@ -63,6 +55,14 @@ app.use(cors({
   },
   credentials: true,
 }));
+
+// Rate Limiting (Global basic limit, can be customized per route)
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 1000, // Increased for development
+  message: 'Too many requests from this IP, please try again after 15 minutes',
+});
+app.use(limiter);
 
 // Payload compression
 app.use(compression());

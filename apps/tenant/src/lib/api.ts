@@ -46,7 +46,7 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
       });
     }
 
-    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/admin/login')) {
+    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/signup') && !window.location.pathname.startsWith('/admin/login')) {
       window.location.href = window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login';
     }
   }
@@ -57,9 +57,21 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
 export async function apiFetchFormData(path: string, options: RequestInit = {}): Promise<Response> {
   const url = path.startsWith('http') ? path : `${API_URL}${path}`;
 
+  const headers: Record<string, string> = {};
+  if (options.headers) {
+    const extra = options.headers;
+    const entries = extra instanceof Headers ? Array.from(extra.entries()) : Object.entries(extra);
+    for (const [k, v] of entries) {
+      if (k.toLowerCase() !== 'content-type') {
+        headers[k] = v as string;
+      }
+    }
+  }
+
   const res = await fetch(url, {
     ...options,
     credentials: 'include',
+    headers,
   });
 
   if (res.status === 401 && !isRefreshing) {
@@ -74,10 +86,11 @@ export async function apiFetchFormData(path: string, options: RequestInit = {}):
       return fetch(url, {
         ...options,
         credentials: 'include',
+        headers,
       });
     }
 
-    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/admin/login')) {
+    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/signup') && !window.location.pathname.startsWith('/admin/login')) {
       window.location.href = window.location.pathname.startsWith('/admin') ? '/admin/login' : '/login';
     }
   }

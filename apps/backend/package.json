@@ -34,6 +34,7 @@
     "prisma": "^5.0.0"
   },
   "prisma": {
+    "schema": "src/database/prisma/schema.prisma",
     "seed": "node src/database/seed.js"
   }
 }

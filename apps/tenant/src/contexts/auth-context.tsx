@@ -7,7 +7,7 @@ type AuthUser = {
   id: string;
   name: string;
   email: string;
-  role: string;
+  isPlatformAdmin: boolean;
   tenant: { id: string; name: string; slug: string } | null;
 };
 
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           id: data.user.id,
           name: data.user.name,
           email: data.user.email,
-          role: data.role || 'UNKNOWN',
+          isPlatformAdmin: data.user.isPlatformAdmin || false,
           tenant: tenantData,
         });
       } else {
@@ -84,6 +84,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
+      if (err.errors && err.errors.length > 0) {
+        throw new Error(err.errors[0].message);
+      }
       throw new Error(err.message || err.error || 'Signup failed');
     }
 

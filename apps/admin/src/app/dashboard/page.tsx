@@ -13,7 +13,7 @@ export default function AdminDashboardPage() {
   const [tenants, setTenants] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [newTenantName, setNewTenantName] = useState('');
+  const [newTenantEmail, setNewTenantEmail] = useState('');
   const [newTenantSlug, setNewTenantSlug] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState('');
@@ -54,12 +54,12 @@ export default function AdminDashboardPage() {
     try {
       const res = await apiFetch('/admin/tenants', {
         method: 'POST',
-        body: JSON.stringify({ name: newTenantName, slug: newTenantSlug }),
+        body: JSON.stringify({ email: newTenantEmail, slug: newTenantSlug }),
       });
 
       if (res.ok) {
         setIsModalOpen(false);
-        setNewTenantName('');
+        setNewTenantEmail('');
         setNewTenantSlug('');
         fetchTenants(); // Refresh the list
       } else {
@@ -153,6 +153,7 @@ export default function AdminDashboardPage() {
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-sm font-medium">
                 <th className="px-6 py-4">Tenant Name</th>
+                <th className="px-6 py-4">Email</th>
                 <th className="px-6 py-4">Slug</th>
                 <th className="px-6 py-4">Members</th>
                 <th className="px-6 py-4">Created</th>
@@ -172,6 +173,7 @@ export default function AdminDashboardPage() {
                 tenants.map(tenant => (
                   <tr key={tenant.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4 font-medium text-slate-800">{tenant.name}</td>
+                    <td className="px-6 py-4 text-slate-500">{tenant.email}</td>
                     <td className="px-6 py-4 text-slate-500 font-mono text-sm">{tenant.slug}</td>
                     <td className="px-6 py-4 text-slate-500">{tenant._count?.members || 0}</td>
                     <td className="px-6 py-4 text-slate-500 text-sm">{new Date(tenant.createdAt).toLocaleDateString()}</td>
@@ -215,14 +217,14 @@ export default function AdminDashboardPage() {
               
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Company / Tenant Name</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">Tenant Email</label>
                   <input
-                    type="text"
+                    type="email"
                     required
-                    value={newTenantName}
-                    onChange={(e) => setNewTenantName(e.target.value)}
+                    value={newTenantEmail}
+                    onChange={(e) => setNewTenantEmail(e.target.value)}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    placeholder="Acme Corp"
+                    placeholder="admin@company.com"
                   />
                 </div>
                 

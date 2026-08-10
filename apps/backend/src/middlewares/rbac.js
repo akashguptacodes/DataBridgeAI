@@ -25,27 +25,10 @@ export const authorize = (...allowedRoles) => {
       throw new Error('authorize() called before authenticate() or resolveTenant()');
     }
 
-    // Lookup user's membership in the current tenant
-    const membership = await prisma.tenantMember.findUnique({
-      where: {
-        userId_tenantId: {
-          userId: req.user.id,
-          tenantId: req.tenant.id,
-        }
-      }
-    });
-
-    if (!membership) {
-      throw new AuthorizationError('You are not a member of this tenant.');
+    // Verify the user belongs to this tenant, or is a platform admin
+    if (req.user.tenantId !== req.tenant.id && !req.user.isPlatformAdmin) {
+      throw new AuthorizationError('You do not have access to this tenant.');
     }
-
-    // Verify role
-    if (allowedRoles.length > 0 && !allowedRoles.includes(membership.roleId)) {
-      throw new AuthorizationError(`Access denied. Requires one of: ${allowedRoles.join(', ')}`);
-    }
-
-    // Attach role to request for potential downstream use
-    req.userRole = membership.roleId;
 
     next();
   });

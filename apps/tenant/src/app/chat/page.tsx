@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { PlusCircle, MessageSquare, Trash2, Send } from 'lucide-react';
+import { apiFetch } from '@/lib/api';
 
 type Message = {
   id: string;
@@ -30,22 +31,13 @@ export default function ChatPage() {
   // Helper to fetch with mock auth if needed (assuming token might be in localStorage, fallback to empty)
   // For tenant isolation, we pass x-tenant-slug
   const fetchWithAuth = async (url: string, options: RequestInit = {}) => {
-    // Attempt to get a token if the user logged in, otherwise let backend handle or fallback
-    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-      'x-tenant-slug': 'acme', // Hardcoded default for testing isolation, matching seed.js
-    };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    // In a pure development environment without UI login, we can optionally bypass by asking backend to use default user,
-    // but we adhere strictly to the existing auth mechanism.
-    return fetch(url, {
+    // Strip the api url prefix if it exists, since apiFetch automatically adds it
+    const path = url.startsWith(apiUrl) ? url.substring(apiUrl.length) : url;
+    
+    return apiFetch(path, {
       ...options,
       headers: {
-        ...headers,
+        'Content-Type': 'application/json',
         ...options.headers,
       },
     });

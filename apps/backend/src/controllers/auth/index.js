@@ -82,10 +82,7 @@ export const authController = {
     const user = { ...req.user };
     user.encryptedPassword = undefined;
 
-    let role = req.userRole || 'UNKNOWN';
-    if (user.isPlatformAdmin) {
-      role = 'PLATFORM_ADMIN';
-    }
+    let role = user.isPlatformAdmin ? 'PLATFORM_ADMIN' : 'EMPLOYEE';
 
     res.status(200).json(successResponse('Current user retrieved', {
       user,

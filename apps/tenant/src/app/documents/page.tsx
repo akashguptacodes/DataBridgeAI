@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { apiFetch, apiFetchFormData } from '@/lib/api';
 
 type DocumentResponse = {
   documents: string[];
@@ -16,14 +17,7 @@ export default function DocumentsPage() {
   const fetchDocuments = async () => {
     setIsLoadingDocs(true);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
-      // In a real app we'd use apiClient which injects auth headers.
-      // For this demo, we'll pass x-tenant-slug manually for the backend to resolve.
-      const res = await fetch(`${apiUrl}/documents`, {
-        headers: {
-          'x-tenant-slug': 'acme'
-        }
-      });
+      const res = await apiFetch('/documents');
       if (!res.ok) throw new Error('Failed to fetch documents');
       const data = await res.json();
 
@@ -63,13 +57,9 @@ export default function DocumentsPage() {
     formData.append('file', file);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
-      const res = await fetch(`${apiUrl}/documents/upload`, {
+      const res = await apiFetchFormData('/documents/upload', {
         method: 'POST',
-        headers: {
-          'x-tenant-slug': 'acme'
-        },
-        body: formData, // fetch sets the correct multipart boundary automatically
+        body: formData,
       });
 
       const data = await res.json();

@@ -11,8 +11,6 @@ export const signupSchema = {
     name: z.string().min(2, 'Name must be at least 2 characters'),
     email: z.string().email('Invalid email address'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
-    tenantName: z.string().min(2, 'Tenant name must be at least 2 characters'),
-    tenantSlug: z.string().min(2).regex(/^[a-z0-9-]+$/, 'Slug can only contain lowercase letters, numbers, and hyphens'),
   }),
 };
 

@@ -37,12 +37,7 @@ enum AIProvider {
   OLLAMA
 }
 
-enum RoleType {
-  OWNER
-  ADMIN
-  ANALYST
-  VIEWER
-}
+
 
 // -----------------------------------------------------------------------------
 // CORE MODELS
@@ -51,6 +46,7 @@ enum RoleType {
 model Tenant {
   id        String       @id @default(uuid())
   name      String
+  email     String       @unique
   slug      String       @unique
   logo      String?
   status    TenantStatus @default(ACTIVE)
@@ -58,7 +54,7 @@ model Tenant {
   updatedAt DateTime     @updatedAt
 
   // Relationships
-  members             TenantMember[]
+  users               User[]
   databaseConnections DatabaseConnection[]
   aiConfigurations    AIConfiguration[]
   conversations       Conversation[]
@@ -78,29 +74,17 @@ model User {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
+  tenantId          String?
+
   // Relationships
-  memberships   TenantMember[]
+  tenant       Tenant?        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   conversations Conversation[]
   auditLogs    AuditLog[]
 
   @@index([email])
 }
 
-model TenantMember {
-  id       String   @id @default(uuid())
-  userId   String
-  tenantId String
-  roleId   RoleType @default(VIEWER)
-  joinedAt DateTime @default(now())
 
-  // Relationships
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, tenantId])
-  @@index([tenantId])
-  @@index([userId])
-}
 
 // -----------------------------------------------------------------------------
 // SETTINGS MODELS
