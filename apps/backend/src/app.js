@@ -91,13 +91,14 @@ app.use(`${API_PREFIX}/auth`, authRoutes);
 import chatRoutes from './routes/chat/index.js';
 import documentRoutes from './routes/documents/index.js';
 import conversationRoutes from './routes/conversations/index.js';
+import settingsRoutes from './routes/settings/index.js';
 import { adminRouter } from './routes/admin/index.js';
 
 app.use(`${API_PREFIX}/chat`, chatRoutes);
 app.use(`${API_PREFIX}/documents`, documentRoutes);
 app.use(`${API_PREFIX}/conversations`, conversationRoutes);
 // app.use(`${API_PREFIX}/billing`, billingRoutes);
-// app.use(`${API_PREFIX}/settings`, settingsRoutes);
+app.use(`${API_PREFIX}/settings`, settingsRoutes);
 app.use(`${API_PREFIX}/admin`, adminRouter);
 
 /**

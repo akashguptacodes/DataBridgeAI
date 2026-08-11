@@ -25,7 +25,9 @@ async def fetch_database(state: GraphState) -> GraphState:
         Write a valid, read-only PostgreSQL SELECT query to answer the user's question:
         "{state.get('question')}"
         
-        Return ONLY the raw SQL query string, no explanation, no markdown formatting.
+        IMPORTANT RULES:
+        1. This database uses Prisma, so table names and column names are case-sensitive! You MUST enclose all table names in double quotes (e.g., SELECT * FROM "Tenant").
+        2. Return ONLY the raw SQL query string, no explanation, no markdown formatting.
         """
         
         response = llm_client.chat.completions.create(
@@ -158,6 +160,7 @@ async def generate_final_answer(state: GraphState) -> GraphState:
     - If the information is insufficient, say so.
     - Keep the answer concise and useful.
     - If a chart was generated, mention it and describe what it shows!
+    - IMPORTANT: If the DATABASE CONTEXT contains a connection error, SQL error, or 'psycopg2' exception, you MUST output the EXACT raw error message to the user so they can debug their connection. Do not apologize or hide the technical error.
     
     USER QUESTION: {question}
     
