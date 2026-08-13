@@ -2,6 +2,7 @@ import os
 import psycopg2
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
+from adapters import DatabaseAdapter, PostgresAdapter, MySQLAdapter, MongoDBAdapter
 
 # Load .env from the root of the ai-service
 env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
@@ -21,10 +22,8 @@ def get_tenant_connection(tenant_id: str):
     primary_conn = get_connection()
     try:
         with primary_conn.cursor() as cursor:
-            # Look up tenant and its database connection
-            # We join Tenant and DatabaseConnection on tenantId (uuid)
             cursor.execute("""
-                SELECT dc.host, dc.port, dc."databaseName", dc.username, dc."encryptedPassword", dc."sslEnabled"
+                SELECT dc."databaseType", dc.host, dc.port, dc."databaseName", dc.username, dc."encryptedPassword", dc."sslEnabled"
                 FROM "DatabaseConnection" dc
                 JOIN "Tenant" t ON dc."tenantId" = t.id
                 WHERE t.slug = %s OR t.id = %s
@@ -35,25 +34,38 @@ def get_tenant_connection(tenant_id: str):
         if not row:
             raise ValueError(f"No DatabaseConnection found for tenant: {tenant_id}")
             
-        # In a real system, encryptedPassword would be decrypted here.
-        # For this sprint, we assume it's usable or mock. 
         password = row["encryptedPassword"]
-        if password == "encrypted_db_password":
-            # For local dev seed fallback, we'll just connect to the main DB 
-            # if we see the mock password, to ensure the app doesn't crash 
-            # if they haven't set up real tenant DBs.
-            # But normally we'd construct the connection string:
-            pass
-
-        # If they actually provided real credentials in their seed (not local fallback)
-        if row["host"] != "db.acmecorp.com":
+        db_type = row.get("databaseType", "POSTGRES")
+        
+        # Local fallback if they didn't really configure it
+        if row["host"] == "db.acmecorp.com" or password == "encrypted_db_password":
+            return PostgresAdapter(os.getenv("DATABASE_URL"))
+            
+        if db_type == "POSTGRES":
             dsn = f"dbname='{row['databaseName']}' user='{row['username']}' password='{password}' host='{row['host']}' port='{row['port']}'"
             if row["sslEnabled"]:
                 dsn += " sslmode='require'"
-            return psycopg2.connect(dsn, cursor_factory=RealDictCursor)
+            return PostgresAdapter(dsn)
+            
+        elif db_type == "MYSQL":
+            return MySQLAdapter(
+                host=row["host"],
+                port=row["port"],
+                user=row["username"],
+                password=password,
+                db=row["databaseName"]
+            )
+            
+        elif db_type == "MONGODB":
+            # Reconstruct MongoDB URI
+            protocol = "mongodb+srv" if row["port"] == 27017 and "mongodb.net" in row["host"] else "mongodb"
+            uri = f"{protocol}://{row['username']}:{password}@{row['host']}/"
+            if row["sslEnabled"] and "mongodb+srv" not in protocol:
+                uri += "?tls=true"
+            return MongoDBAdapter(uri=uri, db_name=row["databaseName"])
+            
         else:
-            # Fallback to main DB for the dummy 'acme' seed
-            return psycopg2.connect(os.getenv("DATABASE_URL"), cursor_factory=RealDictCursor)
+            raise ValueError(f"Unsupported database type: {db_type}")
             
     finally:
         primary_conn.close()

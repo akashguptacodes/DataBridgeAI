@@ -25,24 +25,14 @@ def is_safe_query(sql: str) -> bool:
 def list_tables(tenant_id: str) -> str:
     start_time = time.time()
     try:
-        conn = get_tenant_connection(tenant_id)
-        with conn.cursor() as cursor:
-            cursor.execute("""
-                SELECT table_name 
-                FROM information_schema.tables 
-                WHERE table_schema = 'public'
-            """)
-            tables = cursor.fetchall()
-            
-        conn.close()
+        adapter = get_tenant_connection(tenant_id)
+        result = adapter.list_tables()
+        
         exec_time = time.time() - start_time
         log_info(f"Tool Executed: list_tables (Execution Time: {exec_time:.2f}s)")
         
-        return json.dumps(tables, default=str)
+        return result
         
-    except psycopg2.Error as e:
-        log_error(str(e))
-        return f"Database error: {str(e)}"
     except Exception as e:
         log_error(str(e))
         return f"Error: {str(e)}"
@@ -50,23 +40,13 @@ def list_tables(tenant_id: str) -> str:
 def describe_table(tenant_id: str, table_name: str) -> str:
     start_time = time.time()
     try:
-        conn = get_tenant_connection(tenant_id)
-        with conn.cursor() as cursor:
-            cursor.execute("""
-                SELECT column_name, data_type, is_nullable
-                FROM information_schema.columns
-                WHERE table_name = %s
-            """, (table_name,))
-            columns = cursor.fetchall()
-            
-        conn.close()
+        adapter = get_tenant_connection(tenant_id)
+        result = adapter.describe_table(table_name)
+        
         exec_time = time.time() - start_time
         log_info(f"Tool Executed: describe_table for '{table_name}' (Execution Time: {exec_time:.2f}s)")
         
-        if not columns:
-            return f"Table not found: {table_name}"
-            
-        return json.dumps(columns, default=str)
+        return result
         
     except Exception as e:
         log_error(str(e))
@@ -74,23 +54,24 @@ def describe_table(tenant_id: str, table_name: str) -> str:
 
 def execute_query(tenant_id: str, sql: str) -> str:
     start_time = time.time()
-    
-    if not is_safe_query(sql):
-        log_error("Invalid SQL - Only SELECT allowed")
-        return "Error: Invalid SQL. Only SELECT queries are permitted."
         
     try:
-        conn = get_tenant_connection(tenant_id)
-        with conn.cursor() as cursor:
-            cursor.execute(sql)
-            results = cursor.fetchall()
-            
-        conn.close()
+        adapter = get_tenant_connection(tenant_id)
+        result = adapter.execute_query(sql)
+        
         exec_time = time.time() - start_time
         log_info(f"Tool Executed: execute_query (Execution Time: {exec_time:.2f}s)")
         
-        return json.dumps(results, default=str)
+        return result
         
     except Exception as e:
         log_error(str(e))
         return f"Error executing query: {str(e)}"
+
+def get_prompt_instructions(tenant_id: str) -> str:
+    try:
+        adapter = get_tenant_connection(tenant_id)
+        return adapter.get_prompt_instructions()
+    except Exception as e:
+        log_error(str(e))
+        return "Error getting prompt instructions."

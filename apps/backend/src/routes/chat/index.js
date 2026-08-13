@@ -56,11 +56,10 @@ router.post('/', authenticate, resolveTenant, authorize('OWNER', 'ADMIN', 'ANALY
       const match = data.chart.mcp_output.match(/text='(\{.*?\})'/);
       if (match && match[1]) {
         try {
-          // Unescape any escaped quotes or backslashes if needed
-          let jsonStr = match[1].replace(/\\\\/g, '\\');
+          let jsonStr = match[1];
           const parsed = JSON.parse(jsonStr);
-          if (parsed.path) {
-            formattedResponse.chart_result = { path: parsed.path };
+          if (parsed.image_path) {
+            formattedResponse.chart_result = { path: parsed.image_path };
             if (formattedResponse.route === 'DATABASE') {
               formattedResponse.route = 'DATABASE_WITH_CHART';
             } else if (formattedResponse.route === 'BOTH') {
@@ -77,33 +76,6 @@ router.post('/', authenticate, resolveTenant, authorize('OWNER', 'ADMIN', 'ANALY
     
   } catch (error) {
     logger.error('Chat endpoint error:', error);
-    next(error);
-  }
-});
-
-// GET /api/v1/chat/chart
-router.get('/chart', (req, res, next) => {
-  try {
-    const chartPath = req.query.path;
-    
-    if (!chartPath) {
-      return res.status(400).json({ error: 'Path is required' });
-    }
-    
-    // Check if path is absolute or relative, but ensure it's a valid file
-    const absolutePath = path.resolve(chartPath);
-    
-    if (!fs.existsSync(absolutePath)) {
-      return res.status(404).json({ error: 'Chart not found' });
-    }
-    
-    // Ensure we only serve png files for safety
-    if (!absolutePath.endsWith('.png')) {
-      return res.status(400).json({ error: 'Invalid file type' });
-    }
-    
-    res.sendFile(absolutePath);
-  } catch (error) {
     next(error);
   }
 });

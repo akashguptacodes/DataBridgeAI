@@ -16,18 +16,29 @@ async def fetch_database(state: GraphState) -> GraphState:
     """Connects to DB MCP, generates dynamic SQL, validates it, and executes."""
     try:
         tenant_id = state.get('tenant_id', 'default')
-        tables_res = await run_mcp_tool(db_server_path, "list_tables", {"tenant_id": tenant_id})
+        tables_str = await run_mcp_tool(db_server_path, "list_tables", {"tenant_id": tenant_id})
+        
+        # Try to parse tables_str as JSON to get the table names
+        try:
+            tables_list = json.loads(tables_str)
+            schemas = []
+            for t in tables_list[:5]: # Limit to first 5 to avoid token bloat
+                t_name = t.get("table_name") or t.get("collection") or (t[0] if isinstance(t, list) else str(t))
+                schema_str = await run_mcp_tool(db_server_path, "describe_table", {"tenant_id": tenant_id, "table_name": t_name})
+                schemas.append(f"Table/Collection '{t_name}' schema: {schema_str}")
+            tables_res = "\n".join(schemas)
+        except Exception:
+            tables_res = tables_str # Fallback if parsing fails
+
+        prompt_instructions = await run_mcp_tool(db_server_path, "get_prompt_instructions", {"tenant_id": tenant_id})
         
         sql_prompt = f"""
-        Given the following PostgreSQL tables available in the database:
+        Given the following tables/collections available in the database:
         {tables_res}
         
-        Write a valid, read-only PostgreSQL SELECT query to answer the user's question:
-        "{state.get('question')}"
+        Answer the user's question: "{state.get('question')}"
         
-        IMPORTANT RULES:
-        1. This database uses Prisma, so table names and column names are case-sensitive! You MUST enclose all table names in double quotes (e.g., SELECT * FROM "Tenant").
-        2. Return ONLY the raw SQL query string, no explanation, no markdown formatting.
+        {prompt_instructions}
         """
         
         response = llm_client.chat.completions.create(
@@ -36,15 +47,10 @@ async def fetch_database(state: GraphState) -> GraphState:
         )
         
         sql = response.choices[0].message.content.strip()
-        sql = sql.replace('```sql', '').replace('```', '').strip()
+        sql = sql.replace('```sql', '').replace('```json', '').replace('```', '').strip()
         
-        forbidden = ["INSERT ", "UPDATE ", "DELETE ", "DROP ", "ALTER ", "TRUNCATE ", "CREATE "]
-        sql_upper = sql.upper()
-        if any(f in sql_upper for f in forbidden) or not sql_upper.startswith("SELECT"):
-            state["database_result"] = "Error: Unsafe SQL operation rejected by validator. Only SELECT is allowed."
-        else:
-            res = await run_mcp_tool(db_server_path, "execute_query", {"tenant_id": tenant_id, "sql": sql})
-            state["database_result"] = {"query": sql, "result": res}
+        res = await run_mcp_tool(db_server_path, "execute_query", {"tenant_id": tenant_id, "sql": sql})
+        state["database_result"] = {"query": sql, "result": res}
             
     except Exception as e:
         state["database_result"] = f"Database Error: {e}"
@@ -158,9 +164,10 @@ async def generate_final_answer(state: GraphState) -> GraphState:
     RULES:
     - Do not invent information.
     - If the information is insufficient, say so.
-    - Keep the answer concise and useful.
+    - Keep the answer concise and useful unless the user asks for detailed steps.
     - If a chart was generated, mention it and describe what it shows!
-    - IMPORTANT: If the DATABASE CONTEXT contains a connection error, SQL error, or 'psycopg2' exception, you MUST output the EXACT raw error message to the user so they can debug their connection. Do not apologize or hide the technical error.
+    - IMPORTANT: If the DATABASE CONTEXT contains an error (SQL, MongoDB, connection, etc.), you MUST output the EXACT raw error message to the user so they can debug it. Do not apologize or hide the technical error.
+    - If the user explicitly asks to see the steps or procedure, you MUST include the exact query (SQL or JSON) that was executed, and a summary of the raw data returned.
     
     USER QUESTION: {question}
     

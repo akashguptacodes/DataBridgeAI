@@ -8,6 +8,7 @@ type Message = {
   id: string;
   role: 'USER' | 'ASSISTANT';
   content: string; // JSON string for AI, normal string for User
+  chartUrl?: string | null;
   createdAt: string;
 };
 
@@ -159,14 +160,14 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50 text-gray-900">
+    <div className="flex h-full overflow-hidden bg-background/50 backdrop-blur-xl w-full">
 
       {/* LEFT SIDEBAR */}
-      <div className="w-64 bg-white border-r border-gray-200 flex flex-col">
-        <div className="p-4 border-b border-gray-100">
+      <div className="hidden md:flex w-72 bg-gradient-to-b from-gray-50 dark:from-slate-900 to-white dark:to-slate-950 border-r border-border flex-col transition-all duration-300">
+        <div className="p-5 border-b border-border">
           <button
             onClick={createNewChat}
-            className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-colors"
+            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-2.5 px-4 rounded-xl font-medium shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/30 transition-all duration-300 transform hover:-translate-y-0.5"
           >
             <PlusCircle size={18} />
             New Chat
@@ -174,20 +175,25 @@ export default function ChatPage() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-2">
-          <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 px-2 mt-2">
+          <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-2 mt-2">
             Recent Conversations
           </div>
           {conversations.length === 0 ? (
-            <div className="px-2 text-sm text-gray-500">No previous chats.</div>
+            <div className="px-2 py-6 text-center text-sm text-muted-foreground">No previous chats.</div>
           ) : (
             conversations.map(conv => (
               <button
                 key={conv.id}
                 onClick={() => loadConversation(conv.id)}
-                className={`w-full flex items-center gap-2 text-left px-3 py-3 rounded-lg mb-1 transition-colors ${activeConversationId === conv.id ? 'bg-blue-50 text-blue-700' : 'hover:bg-gray-100 text-gray-700'
-                  }`}
+                className={`w-full group flex items-center gap-3 text-left px-4 py-3 rounded-xl mb-2 transition-all duration-200 ${
+                  activeConversationId === conv.id 
+                    ? 'bg-blue-50/80 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 shadow-sm border border-blue-100/50 dark:border-blue-800/50' 
+                    : 'hover:bg-gray-100/50 dark:hover:bg-slate-800 text-muted-foreground border border-transparent'
+                }`}
               >
-                <MessageSquare size={16} className={activeConversationId === conv.id ? 'text-blue-600' : 'text-gray-400'} />
+                <div className={`p-1.5 rounded-lg ${activeConversationId === conv.id ? 'bg-blue-100 dark:bg-blue-900' : 'bg-gray-100 dark:bg-slate-800 group-hover:bg-white dark:group-hover:bg-slate-700'}`}>
+                  <MessageSquare size={16} className={activeConversationId === conv.id ? 'text-blue-600 dark:text-blue-400' : 'text-muted-foreground'} />
+                </div>
                 <span className="truncate text-sm font-medium">{conv.title}</span>
               </button>
             ))
@@ -196,46 +202,60 @@ export default function ChatPage() {
       </div>
 
       {/* MAIN CHAT AREA */}
-      <div className="flex-1 flex flex-col h-screen max-w-4xl mx-auto p-4">
-        <header className="py-4 px-6 mb-4 bg-white rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
-          <h1 className="text-xl font-semibold text-gray-800">
+      <div className="flex-1 flex flex-col h-full bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:16px_16px] bg-opacity-20 relative">
+        <header className="absolute top-0 w-full z-10 py-4 px-6 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-border flex items-center justify-between">
+          <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-600 dark:from-gray-100 dark:to-gray-400 tracking-tight">
             {activeConversationId
               ? conversations.find(c => c.id === activeConversationId)?.title || 'Chat'
               : 'New Conversation'}
           </h1>
-          <div className="text-sm px-3 py-1 bg-blue-50 text-blue-600 rounded-full font-medium">Enterprise Agent</div>
+          <div className="text-xs px-3 py-1.5 bg-gradient-to-r from-blue-50 to-indigo-50 text-indigo-600 rounded-full font-semibold border border-indigo-100/50 flex items-center gap-1.5 shadow-sm">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+            </span>
+            Enterprise Agent
+          </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto mb-4 bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col space-y-6">
+        <main className="flex-1 overflow-y-auto px-4 md:px-8 pt-24 pb-32 flex flex-col space-y-8 scroll-smooth">
           {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-gray-400 space-y-4">
-              <div className="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center">
-                <MessageSquare size={32} />
+            <div className="h-full flex flex-col items-center justify-center text-muted-foreground space-y-6 animate-in fade-in zoom-in duration-500">
+              <div className="w-20 h-20 bg-gradient-to-tr from-blue-100 to-indigo-50 dark:from-blue-900/40 dark:to-indigo-900/40 text-indigo-500 dark:text-indigo-400 rounded-3xl flex items-center justify-center shadow-lg shadow-indigo-100/50 dark:shadow-none transform -rotate-6">
+                <MessageSquare size={36} className="transform rotate-6" />
               </div>
-              <p className="text-lg font-medium">How can I help you today?</p>
-              <p className="text-sm">Try asking for sales data, leave policies, or charts.</p>
+              <div className="text-center space-y-2">
+                <p className="text-2xl font-semibold text-foreground tracking-tight">How can I help you today?</p>
+                <p className="text-sm text-muted-foreground">Try asking for sales data, leave policies, or charts.</p>
+              </div>
             </div>
           ) : (
             messages.map((msg) => {
               const parsed = parseMessageContent(msg.content);
               return (
-                <div key={msg.id} className={`flex flex-col ${msg.role === 'USER' ? 'items-end' : 'items-start'}`}>
+                <div key={msg.id} className={`flex w-full animate-in slide-in-from-bottom-2 fade-in duration-300 ${msg.role === 'USER' ? 'justify-end' : 'justify-start'}`}>
 
-                  <div className={`max-w-[80%] rounded-2xl p-4 shadow-sm ${msg.role === 'USER' ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-gray-100 text-gray-800 rounded-tl-none border border-gray-200'}`}>
+                  <div className={`max-w-[85%] md:max-w-[75%] rounded-3xl p-5 shadow-sm transition-all hover:shadow-md ${
+                    msg.role === 'USER' 
+                      ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-tr-sm' 
+                      : 'bg-card text-foreground rounded-tl-sm border border-border'
+                  }`}>
                     {msg.role === 'ASSISTANT' && parsed.route && (
-                      <div className="text-xs uppercase tracking-wider font-semibold text-gray-500 mb-2 border-b border-gray-200 pb-1 inline-block">
-                        Route: {parsed.route}
+                      <div className="flex items-center gap-2 mb-3">
+                        <span className="text-[10px] uppercase tracking-widest font-bold text-indigo-500 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-1 rounded-md">
+                          Route: {parsed.route}
+                        </span>
                       </div>
                     )}
 
-                    <div className="whitespace-pre-wrap">{parsed.text || msg.content}</div>
+                    <div className="whitespace-pre-wrap leading-relaxed text-[15px]">{parsed.text || msg.content}</div>
 
-                    {parsed.chartUrl && (
-                      <div className="mt-4 pt-4 border-t border-gray-200/20">
+                    {(msg.chartUrl || parsed.chartUrl) && (
+                      <div className="mt-4 p-2 bg-muted/30 rounded-2xl border border-border/50">
                         <img
-                          src={parsed.chartUrl}
+                          src={msg.chartUrl || parsed.chartUrl}
                           alt="Generated Chart"
-                          className="rounded-lg shadow-md max-w-full h-auto bg-white"
+                          className="rounded-xl shadow-sm w-full h-auto bg-white/10 object-contain hover:scale-[1.02] transition-transform duration-300 cursor-zoom-in"
                         />
                       </div>
                     )}
@@ -246,44 +266,56 @@ export default function ChatPage() {
           )}
 
           {isLoading && (
-            <div className="flex items-start">
-              <div className="bg-gray-100 text-gray-800 rounded-2xl rounded-tl-none p-4 shadow-sm border border-gray-200 flex items-center space-x-2">
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
-                <span className="text-sm font-medium text-gray-500 ml-2">Thinking...</span>
+            <div className="flex w-full justify-start animate-in fade-in duration-300">
+              <div className="bg-card text-foreground rounded-3xl rounded-tl-sm p-5 shadow-sm border border-border flex items-center space-x-3">
+                <div className="flex gap-1.5">
+                  <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce"></div>
+                  <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0.15s' }}></div>
+                  <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0.3s' }}></div>
+                </div>
+                <span className="text-sm font-medium text-muted-foreground">Processing request...</span>
               </div>
             </div>
           )}
-          <div ref={messagesEndRef} />
+          <div ref={messagesEndRef} className="h-4" />
         </main>
 
         {error && (
-          <div className="flex justify-center mb-4">
-            <div className="bg-red-50 text-red-600 px-4 py-2 rounded-lg text-sm font-medium border border-red-100">
-              Error: {error}
+          <div className="absolute top-20 left-1/2 -translate-x-1/2 z-20 animate-in slide-in-from-top-4 fade-in">
+            <div className="bg-red-50/90 dark:bg-red-950/90 backdrop-blur text-red-600 dark:text-red-400 px-5 py-2.5 rounded-full text-sm font-medium border border-red-100 dark:border-red-900 shadow-lg flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-red-500"></span>
+              {error}
             </div>
           </div>
         )}
 
-        <footer className="bg-white rounded-xl shadow-sm border border-gray-100 p-2">
-          <div className="flex items-center">
-            <input
-              type="text"
+        <footer className="absolute bottom-6 w-full px-4 md:px-8 z-10">
+          <div className="max-w-4xl mx-auto flex items-end gap-2 bg-background rounded-3xl shadow-xl shadow-gray-200/50 dark:shadow-none border border-border p-2 pl-4 focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-300 transition-all">
+            <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Ask a question..."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSend();
+                }
+              }}
+              placeholder="Message your enterprise agent..."
               disabled={isLoading}
-              className="flex-1 px-4 py-3 bg-transparent text-gray-800 focus:outline-none placeholder-gray-400"
+              rows={1}
+              className="flex-1 py-3 bg-transparent text-foreground focus:outline-none placeholder:text-muted-foreground resize-none max-h-32 min-h-[44px]"
+              style={{ overflow: 'hidden' }}
             />
             <button
               onClick={handleSend}
               disabled={isLoading || !input.trim()}
-              className="p-3 mr-1 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center justify-center"
+              className="p-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-gray-300 disabled:to-gray-300 disabled:cursor-not-allowed text-white rounded-2xl shadow-md transition-all transform hover:scale-105 disabled:hover:scale-100 flex items-center justify-center shrink-0 h-12 w-12"
             >
-              <Send size={20} />
+              <Send size={18} className="mr-0.5" />
             </button>
+          </div>
+          <div className="text-center mt-3 text-[11px] text-gray-400 font-medium tracking-wide">
+            DataBridgeAI can make mistakes. Consider verifying important information.
           </div>
         </footer>
       </div>

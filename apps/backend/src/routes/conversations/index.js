@@ -172,10 +172,11 @@ router.post('/:id/messages', async (req, res, next) => {
       const match = data.chart.mcp_output.match(/text='(\{.*?\})'/);
       if (match && match[1]) {
         try {
-          let jsonStr = match[1].replace(/\\\\/g, '\\');
+          let jsonStr = match[1];
           const parsed = JSON.parse(jsonStr);
-          if (parsed.path) {
-            chartUrl = `/api/v1/chat/chart?path=${encodeURIComponent(parsed.path)}`;
+          if (parsed.image_path) {
+            chartUrl = parsed.image_path; // Now a Cloudinary URL
+            aiContent = aiContent.replace(/https:\/\/res\.cloudinary\.com\/[^\s)]+/g, "").trim();
           }
         } catch (e) {
           logger.error('Failed to parse chart MCP output JSON', e);
@@ -185,8 +186,7 @@ router.post('/:id/messages', async (req, res, next) => {
 
     const aiMessageContent = JSON.stringify({
       text: aiContent,
-      route: route,
-      chartUrl: chartUrl
+      route: route
     });
 
     // Save ASSISTANT message
@@ -194,7 +194,8 @@ router.post('/:id/messages', async (req, res, next) => {
       data: {
         conversationId: conversation.id,
         role: 'ASSISTANT',
-        content: aiMessageContent
+        content: aiMessageContent,
+        chartUrl: chartUrl
       }
     });
     

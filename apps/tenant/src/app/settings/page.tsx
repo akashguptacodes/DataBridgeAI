@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { PageHeader } from "@/components/layout/page-header";
 import { PageContainer } from "@/components/layout/page-container";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,10 +9,14 @@ import { Separator } from "@/components/ui/separator";
 import { apiFetch } from '@/lib/api';
 
 export default function SettingsPage() {
+  const [activeMenu, setActiveMenu] = useState<'General' | 'Database Connection' | 'Profile' | 'Account'>('General');
   const [activeTab, setActiveTab] = useState<'string' | 'fields'>('string');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<{ type: 'success' | 'error', message: string } | null>(null);
+
+  // Tenant State
+  const [tenantName, setTenantName] = useState('');
 
   // Form State
   const [connectionString, setConnectionString] = useState('');
@@ -26,10 +31,34 @@ export default function SettingsPage() {
   });
   
   const [isConnected, setIsConnected] = useState(false);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  // Update active tab when URL changes
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    if (tab === 'general') setActiveMenu('General');
+    if (tab === 'database') setActiveMenu('Database Connection');
+  }, [searchParams]);
 
   useEffect(() => {
+    fetchTenantSettings();
     fetchDbSettings();
   }, []);
+
+  const fetchTenantSettings = async () => {
+    try {
+      const res = await apiFetch('/settings/tenant');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.tenant) {
+          setTenantName(data.tenant.name);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to load tenant settings:', err);
+    }
+  };
 
   const fetchDbSettings = async () => {
     setIsLoading(true);
@@ -75,11 +104,12 @@ export default function SettingsPage() {
       let dbType = 'POSTGRES';
       if (protocol === 'mysql') dbType = 'MYSQL';
       if (protocol === 'sqlserver') dbType = 'SQLSERVER';
+      if (protocol === 'mongodb' || protocol === 'mongodb+srv') dbType = 'MONGODB';
 
       setDbConfig({
         databaseType: dbType,
         host: url.hostname,
-        port: url.port || (dbType === 'POSTGRES' ? '5432' : '3306'),
+        port: url.port || (dbType === 'POSTGRES' ? '5432' : dbType === 'MYSQL' ? '3306' : dbType === 'MONGODB' ? '27017' : '1433'),
         databaseName: url.pathname.replace('/', ''),
         username: url.username,
         password: url.password,
@@ -130,24 +160,70 @@ export default function SettingsPage() {
         description="Manage your account settings and preferences." 
       />
       
-      <div className="flex flex-col md:flex-row gap-8">
-        <aside className="w-full md:w-64 shrink-0">
-          <nav className="flex flex-col space-y-1">
-            <div className="bg-blue-50 text-blue-700 px-3 py-2 rounded-md font-medium text-sm">
-              Database Connection
-            </div>
-            {["Profile", "Account", "Appearance", "Notifications", "Display"].map((item) => (
-              <div key={item} className="text-gray-500 px-3 py-2 rounded-md font-medium text-sm hover:bg-gray-50 cursor-pointer">
-                {item}
+      <div className="w-full max-w-4xl mx-auto">
+        <div className="space-y-6">
+          {activeMenu === 'General' && (
+            <div>
+              <div>
+                <h3 className="text-lg font-medium text-foreground">General Workspace Settings</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Manage your organization details and workspace preferences.
+                </p>
               </div>
-            ))}
-          </nav>
-        </aside>
-        
-        <div className="flex-1 space-y-6">
-          <div>
-            <h3 className="text-lg font-medium text-gray-900">Database Connection</h3>
-            <p className="text-sm text-gray-500 mb-4">
+              <Separator />
+              
+              <div className="mt-6 max-w-2xl space-y-6">
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1">Organization Name</label>
+                  <input 
+                    type="text" 
+                    value={tenantName}
+                    onChange={(e) => setTenantName(e.target.value)}
+                    className="w-full bg-background border border-border rounded-md shadow-sm px-4 py-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-foreground placeholder:text-muted-foreground"
+                  />
+                  <p className="text-xs text-muted-foreground mt-2">This is your company's visible name across the workspace.</p>
+                </div>
+
+                <div className="pt-4 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setIsSaving(true);
+                      setSaveStatus(null);
+                      try {
+                        const res = await apiFetch('/settings/tenant', {
+                          method: 'PUT',
+                          body: JSON.stringify({ name: tenantName })
+                        });
+                        if (!res.ok) throw new Error('Failed to update tenant');
+                        setSaveStatus({ type: 'success', message: 'Workspace name updated successfully.' });
+                      } catch (err: any) {
+                        setSaveStatus({ type: 'error', message: err.message });
+                      } finally {
+                        setIsSaving(false);
+                      }
+                    }}
+                    disabled={isSaving}
+                    className="bg-blue-600 border border-transparent rounded-md shadow-sm py-2 px-4 inline-flex justify-center text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                  >
+                    {isSaving ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+                
+                {saveStatus && activeMenu === 'General' && (
+                  <div className={`p-4 rounded-md text-sm ${saveStatus.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+                    {saveStatus.message}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeMenu === 'Database Connection' && (
+            <div>
+              <div>
+                <h3 className="text-lg font-medium text-foreground">Database Connection</h3>
+            <p className="text-sm text-muted-foreground mb-4">
               Connect your database to allow the Enterprise AI Agent to query your data.
             </p>
             {isConnected && !isLoading && (
@@ -168,15 +244,15 @@ export default function SettingsPage() {
           ) : (
             <div className="space-y-6 max-w-2xl">
               
-              <div className="flex space-x-4 border-b border-gray-200">
+              <div className="flex space-x-4 border-b border-border">
                 <button
-                  className={`py-2 px-1 border-b-2 text-sm font-medium ${activeTab === 'string' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                  className={`py-2 px-1 border-b-2 text-sm font-medium ${activeTab === 'string' ? 'border-blue-500 text-blue-600 dark:text-blue-400' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
                   onClick={() => setActiveTab('string')}
                 >
                   Connection String
                 </button>
                 <button
-                  className={`py-2 px-1 border-b-2 text-sm font-medium ${activeTab === 'fields' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                  className={`py-2 px-1 border-b-2 text-sm font-medium ${activeTab === 'fields' ? 'border-blue-500 text-blue-600 dark:text-blue-400' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
                   onClick={() => setActiveTab('fields')}
                 >
                   Individual Fields
@@ -185,78 +261,79 @@ export default function SettingsPage() {
 
               {activeTab === 'string' ? (
                 <div className="space-y-4">
-                  <label className="block text-sm font-medium text-gray-700">Paste Connection URI</label>
+                  <label className="block text-sm font-medium text-foreground">Paste Connection URI</label>
                   <input 
                     type="text" 
                     value={connectionString}
                     onChange={(e) => handleConnectionStringChange(e.target.value)}
                     placeholder="postgresql://username:password@hostname:5432/databasename" 
-                    className="w-full border border-gray-300 rounded-md shadow-sm px-4 py-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+                    className="w-full bg-background border border-border rounded-md shadow-sm px-4 py-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-foreground placeholder:text-muted-foreground"
                   />
-                  <p className="text-xs text-gray-500">We will automatically parse this string into the individual fields.</p>
+                  <p className="text-xs text-muted-foreground">We will automatically parse this string into the individual fields.</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
                   <div className="sm:col-span-3">
-                    <label className="block text-sm font-medium text-gray-700">Engine</label>
+                    <label className="block text-sm font-medium text-foreground">Engine</label>
                     <select 
                       value={dbConfig.databaseType}
                       onChange={(e) => handleConfigChange('databaseType', e.target.value)}
-                      className="mt-1 block w-full bg-white border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+                      className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-foreground"
                     >
                       <option value="POSTGRES">PostgreSQL</option>
                       <option value="MYSQL">MySQL</option>
                       <option value="SQLSERVER">SQL Server</option>
+                      <option value="MONGODB">MongoDB</option>
                     </select>
                   </div>
                   
                   <div className="sm:col-span-4">
-                    <label className="block text-sm font-medium text-gray-700">Host</label>
+                    <label className="block text-sm font-medium text-foreground">Host</label>
                     <input 
                       type="text" 
                       value={dbConfig.host}
                       onChange={(e) => handleConfigChange('host', e.target.value)}
-                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900" 
+                      className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-foreground" 
                     />
                   </div>
                   
                   <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-gray-700">Port</label>
+                    <label className="block text-sm font-medium text-foreground">Port</label>
                     <input 
                       type="text" 
                       value={dbConfig.port}
                       onChange={(e) => handleConfigChange('port', e.target.value)}
-                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900" 
+                      className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-foreground" 
                     />
                   </div>
 
                   <div className="sm:col-span-3">
-                    <label className="block text-sm font-medium text-gray-700">Database Name</label>
+                    <label className="block text-sm font-medium text-foreground">Database Name</label>
                     <input 
                       type="text" 
                       value={dbConfig.databaseName}
                       onChange={(e) => handleConfigChange('databaseName', e.target.value)}
-                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900" 
+                      className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-foreground" 
                     />
                   </div>
 
                   <div className="sm:col-span-3">
-                    <label className="block text-sm font-medium text-gray-700">Username</label>
+                    <label className="block text-sm font-medium text-foreground">Username</label>
                     <input 
                       type="text" 
                       value={dbConfig.username}
                       onChange={(e) => handleConfigChange('username', e.target.value)}
-                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900" 
+                      className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-foreground" 
                     />
                   </div>
 
                   <div className="sm:col-span-6">
-                    <label className="block text-sm font-medium text-gray-700">Password</label>
+                    <label className="block text-sm font-medium text-foreground">Password</label>
                     <input 
                       type="password" 
                       value={dbConfig.password}
                       onChange={(e) => handleConfigChange('password', e.target.value)}
-                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900" 
+                      className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-foreground" 
                     />
                   </div>
 
@@ -266,9 +343,9 @@ export default function SettingsPage() {
                       type="checkbox" 
                       checked={dbConfig.sslEnabled}
                       onChange={(e) => handleConfigChange('sslEnabled', e.target.checked)}
-                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded" 
+                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-border bg-background rounded" 
                     />
-                    <label htmlFor="sslEnabled" className="ml-2 block text-sm text-gray-900">
+                    <label htmlFor="sslEnabled" className="ml-2 block text-sm text-foreground">
                       Require SSL (Recommended)
                     </label>
                   </div>
@@ -276,7 +353,7 @@ export default function SettingsPage() {
               )}
 
               {saveStatus && (
-                <div className={`p-4 rounded-md text-sm ${saveStatus.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+                <div className={`p-4 rounded-md text-sm ${saveStatus.type === 'success' ? 'bg-green-500/10 text-green-700 dark:text-green-400' : 'bg-red-500/10 text-red-700 dark:text-red-400'}`}>
                   {saveStatus.message}
                 </div>
               )}
@@ -294,6 +371,16 @@ export default function SettingsPage() {
 
             </div>
           )}
+          </div>
+          )}
+
+          {activeMenu !== 'General' && activeMenu !== 'Database Connection' && (
+            <div className="flex flex-col items-center justify-center py-16 text-center border-2 border-dashed border-gray-200 rounded-lg">
+              <h3 className="text-lg font-medium text-gray-900">{activeMenu} Settings</h3>
+              <p className="text-sm text-gray-500 mt-2">This configuration module is coming soon.</p>
+            </div>
+          )}
+
         </div>
       </div>
     </PageContainer>

@@ -11,7 +11,7 @@
 import app from './app.js';
 import { config } from './config/env.js';
 import { logger } from './logger/index.js';
-// import { prisma } from './database/client.js';
+import { prisma } from './database/client.js';
 
 const PORT = config.port || 5000;
 
@@ -20,8 +20,8 @@ let server;
 async function bootstrap() {
   try {
     // 1. Connect to Database (Prisma)
-    // await prisma.$connect();
-    // logger.info('✅ Database connection established.');
+    await prisma.$connect();
+    logger.info('✅ Database connection established successfully with Neon Postgres.');
 
     // 2. Start HTTP Server
     server = app.listen(PORT, () => {
@@ -46,8 +46,8 @@ const gracefulShutdown = async (signal) => {
     server.close(async () => {
       logger.info('HTTP server closed.');
       // Disconnect Prisma
-      // await prisma.$disconnect();
-      // logger.info('Database connection closed.');
+      await prisma.$disconnect();
+      logger.info('Database connection closed.');
       process.exit(0);
     });
   } else {

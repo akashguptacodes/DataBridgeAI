@@ -2,6 +2,24 @@ import os
 import uuid
 import matplotlib.pyplot as plt
 import pandas as pd
+import cloudinary
+import cloudinary.uploader
+from dotenv import load_dotenv
+
+# Load .env file explicitly so os.environ gets populated for MCP subprocesses
+env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+load_dotenv(env_path)
+
+# Manually parse URL to ensure it always works
+url = os.getenv("CLOUDINARY_URL", "").strip('"').replace("cloudinary://", "")
+if url:
+    api_key_secret, cloud_name = url.split('@')
+    api_key, api_secret = api_key_secret.split(':')
+    cloudinary.config(
+        cloud_name=cloud_name,
+        api_key=api_key,
+        api_secret=api_secret
+    )
 
 CHART_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "temp", "charts")
 os.makedirs(CHART_DIR, exist_ok=True)
@@ -41,10 +59,17 @@ def generate_chart(chart_type: str, title: str, data: list, x_column: str, y_col
         plt.savefig(filepath)
         plt.close()
         
+        # Upload to Cloudinary
+        upload_result = cloudinary.uploader.upload(filepath, folder="databridgeai/charts")
+        
+        # Delete local file after upload
+        if os.path.exists(filepath):
+            os.remove(filepath)
+            
         return {
             "chart_type": chart_type,
             "title": title,
-            "image_path": filepath
+            "image_path": upload_result.get("secure_url")
         }
     except Exception as e:
         plt.close()

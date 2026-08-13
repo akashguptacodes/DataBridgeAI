@@ -5,7 +5,8 @@ from rag import (
     process_and_store_document, 
     search_in_qdrant, 
     list_tenant_documents, 
-    delete_tenant_document
+    delete_tenant_document,
+    delete_cloudinary_document
 )
 
 def log_error(msg: str):
@@ -38,9 +39,11 @@ def list_documents(tenant_id: str) -> str:
         log_error(str(e))
         return json.dumps({"error": str(e)})
 
-def delete_document(tenant_id: str, document_name: str) -> str:
+def delete_document(tenant_id: str, document_name: str, public_id: str = None) -> str:
     try:
         delete_tenant_document(tenant_id, document_name)
+        if public_id:
+            delete_cloudinary_document(public_id)
         return json.dumps({"success": True, "message": f"Deleted {document_name}"})
     except Exception as e:
         log_error(str(e))

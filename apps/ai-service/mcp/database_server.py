@@ -39,6 +39,11 @@ def execute_query(tenant_id: str, sql: str) -> str:
     """Executes a SELECT query and returns the results as JSON."""
     return database_tools.execute_query(tenant_id, sql)
 
+@mcp.tool()
+def get_prompt_instructions(tenant_id: str) -> str:
+    """Returns database-specific prompting rules."""
+    return database_tools.get_prompt_instructions(tenant_id)
+
 if __name__ == "__main__":
     try:
         mcp.run()

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { prisma } from '../../database/client.js';
 import { logger } from '../../logger/index.js';
 import { authenticate } from '../../middlewares/auth.js';
 import { resolveTenant } from '../../middlewares/tenantResolver.js';
@@ -79,6 +80,18 @@ router.post('/upload', upload.single('file'), authorize('OWNER', 'ADMIN', 'ANALY
 
     const data = await aiResponse.json();
     
+    // Save to PostgreSQL
+    if (data.success && data.cloudinary_url) {
+      await prisma.document.create({
+        data: {
+          tenantId: req.tenant.id,
+          name: req.file.originalname,
+          cloudinaryUrl: data.cloudinary_url,
+          cloudinaryPublicId: data.cloudinary_public_id || ''
+        }
+      });
+    }
+    
     // Delete file upon successful ingestion
     fs.unlink(filePath, (err) => {
       if (err) logger.error(`Failed to delete temp file ${filePath}:`, err);
@@ -95,21 +108,54 @@ router.post('/upload', upload.single('file'), authorize('OWNER', 'ADMIN', 'ANALY
 // GET /api/v1/documents
 router.get('/', async (req, res, next) => {
   try {
-    const tenant_id = req.tenant.slug; // Trust backend resolution
-    const aiUrl = `${process.env.AI_SERVICE_URL}/api/v1/documents?tenant_id=${tenant_id}`;
-    
-    const aiResponse = await fetch(aiUrl);
-    
-    if (!aiResponse.ok) {
-      const errText = await aiResponse.text();
-      logger.error(`AI Service List Documents Error: ${errText}`);
-      return res.status(aiResponse.status).json({ error: 'Failed to retrieve documents' });
-    }
-
-    const data = await aiResponse.json();
-    return res.json(data);
+    const documents = await prisma.document.findMany({
+      where: { tenantId: req.tenant.id },
+      orderBy: { createdAt: 'desc' }
+    });
+    return res.json({ documents });
   } catch (error) {
     logger.error('List documents endpoint error:', error);
+    next(error);
+  }
+});
+
+// DELETE /api/v1/documents/:id
+router.delete('/:id', authorize('OWNER', 'ADMIN', 'ANALYST'), async (req, res, next) => {
+  try {
+    const doc = await prisma.document.findFirst({
+      where: {
+        id: req.params.id,
+        tenantId: req.tenant.id
+      }
+    });
+
+    if (!doc) {
+      return res.status(404).json({ error: 'Document not found' });
+    }
+
+    // Call AI service to delete from Qdrant and Cloudinary
+    const aiUrl = `${process.env.AI_SERVICE_URL}/api/v1/documents`;
+    const aiResponse = await fetch(aiUrl, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tenant_id: req.tenant.slug,
+        document_name: doc.name,
+        public_id: doc.cloudinaryPublicId
+      })
+    });
+
+    if (!aiResponse.ok) {
+      const errText = await aiResponse.text();
+      logger.error(`Failed to delete from AI Service/Cloudinary: ${errText}`);
+    }
+
+    // Delete from Prisma
+    await prisma.document.delete({ where: { id: doc.id } });
+
+    return res.json({ success: true });
+  } catch (error) {
+    logger.error('Delete document endpoint error:', error);
     next(error);
   }
 });

@@ -25,6 +25,9 @@ dependencies = [
     "openai>=2.53.0",
     "matplotlib>=3.11.1",
     "pandas>=3.0.5",
+    "pymysql>=1.2.0",
+    "pymongo>=4.17.0",
+    "cloudinary>=1.45.0",
 ]
 
 [build-system]

@@ -1,26 +1,45 @@
 import json
+import os
 from app.graph.state import GraphState
 from app.graph.llm import llm_client, GEMINI_MODEL
+from app.mcp.client import run_mcp_tool
 
-def route_question(state: GraphState) -> GraphState:
+base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+db_server_path = os.path.join(base_dir, "mcp", "database_server.py")
+
+async def route_question(state: GraphState) -> GraphState:
     """
     LLM-based router using Gemini. Returns route, needs_chart, and chart_type.
     """
     question = state.get("question", "")
+    tenant_id = state.get("tenant_id", "default")
     
+    try:
+        tables_str = await run_mcp_tool(db_server_path, "list_tables", {"tenant_id": tenant_id})
+        try:
+            tables_list = json.loads(tables_str)
+            table_names = [t.get("table_name") or t.get("collection") or (t[0] if isinstance(t, list) else str(t)) for t in tables_list]
+            tables_context = ", ".join(table_names)
+        except Exception:
+            tables_context = str(tables_str)
+    except Exception:
+        tables_context = "Unknown"
+        
     prompt = f"""
     You are an intelligent routing assistant for an enterprise copilot.
     Analyze the following user question and decide which data source is required and whether a chart is needed.
     
     SOURCES AVAILABLE:
-    1. DATABASE: SQL database containing structured data like sales, revenue, user numbers, etc.
+    1. DATABASE: SQL/NoSQL database containing structured data.
+       AVAILABLE TABLES/COLLECTIONS: {tables_context}
     2. DOCUMENT: Document repository containing unstructured text like policies, strategies, manuals.
     
     ROUTES:
-    - If the user asks for sales numbers, user data, or structured metrics, output DATABASE.
-    - If the user asks for policies, unstructured guidelines, or document contents, output DOCUMENT.
+    - If the user asks about data that clearly matches one of the AVAILABLE TABLES/COLLECTIONS (e.g. sales, posts, users), output DATABASE.
+    - If the user asks for policies, strategies, resources, roles, general knowledge, or document contents, output DOCUMENT.
     - If the question requires comparing numbers (DATABASE) with strategy/policies (DOCUMENT), output BOTH.
-    - If the question is completely unrelated (e.g. weather, capitals), output UNKNOWN.
+    - Default to DOCUMENT if you are unsure whether the answer might be in the knowledge base.
+    - ONLY output UNKNOWN if the question is completely nonsensical or objectively unrelated to any possible company data (e.g., weather, capitals).
     
     CHART LOGIC:
     - If the user explicitly asks for a chart/graph (e.g., "bar chart", "plot"), set needs_chart to true.
@@ -49,7 +68,13 @@ def route_question(state: GraphState) -> GraphState:
         parsed = json.loads(result_text)
         route = parsed.get("route", "UNKNOWN").upper()
         
-        if route not in ["DATABASE", "DOCUMENT", "BOTH", "UNKNOWN"]:
+        if "DOCUMENT" in route:
+            route = "DOCUMENT"
+        elif "DATABASE" in route or "DB" in route:
+            route = "DATABASE"
+        elif "BOTH" in route:
+            route = "BOTH"
+        else:
             route = "UNKNOWN"
             
         state["route"] = route
@@ -61,5 +86,6 @@ def route_question(state: GraphState) -> GraphState:
         state["route"] = "UNKNOWN"
         state["needs_chart"] = False
         state["chart_type"] = ""
+        state["question"] = f"DEBUG: Router crashed with error: {str(e)} | Original question: {question}"
         
     return state

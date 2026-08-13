@@ -7,10 +7,23 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
 import docx
 from dotenv import load_dotenv
+import cloudinary
+import cloudinary.uploader
+import cloudinary.api
 
 # Load env variables from the root of the ai-service
 env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
 load_dotenv(env_path)
+
+url = os.getenv("CLOUDINARY_URL", "").strip('"').replace("cloudinary://", "")
+if url:
+    api_key_secret, cloud_name = url.split('@')
+    api_key, api_secret = api_key_secret.split(':')
+    cloudinary.config(
+        cloud_name=cloud_name,
+        api_key=api_key,
+        api_secret=api_secret
+    )
 
 if not os.getenv("GEMINI_API_KEY"):
     raise ValueError("GEMINI_API_KEY is not set in the .env file!")
@@ -47,8 +60,21 @@ def extract_text(file_path: str) -> str:
         raise ValueError(f"Unsupported file format: {ext}")
 
 def process_and_store_document(tenant_id: str, file_path: str) -> dict:
-    """Reads a file, chunks it, generates embeddings, and stores in Qdrant."""
+    """Reads a file, chunks it, generates embeddings, stores in Qdrant, and uploads to Cloudinary."""
     document_name = os.path.basename(file_path)
+    
+    # Upload to Cloudinary
+    try:
+        upload_result = cloudinary.uploader.upload(
+            file_path, 
+            folder=f"databridgeai/documents/{tenant_id}", 
+            resource_type="raw"
+        )
+        cloudinary_url = upload_result.get("secure_url")
+        cloudinary_public_id = upload_result.get("public_id")
+    except Exception as e:
+        raise ValueError(f"Cloudinary upload failed: {e}")
+
     text = extract_text(file_path)
     
     if not text.strip():
@@ -80,7 +106,13 @@ def process_and_store_document(tenant_id: str, file_path: str) -> dict:
     
     # Store in Vector Database
     client.upsert(collection_name=COLLECTION_NAME, points=points)
-    return {"chunks": len(chunks), "document_name": document_name, "success": True}
+    return {
+        "chunks": len(chunks), 
+        "document_name": document_name, 
+        "cloudinary_url": cloudinary_url,
+        "cloudinary_public_id": cloudinary_public_id,
+        "success": True
+    }
 
 def search_in_qdrant(tenant_id: str, query: str, top_k: int = 3) -> list:
     """Embeds the query and performs a similarity search in Qdrant, filtered by tenant."""
@@ -127,3 +159,12 @@ def delete_tenant_document(tenant_id: str, document_name: str) -> bool:
         )
     )
     return True
+
+def delete_cloudinary_document(public_id: str) -> bool:
+    """Deletes a raw document from Cloudinary."""
+    try:
+        cloudinary.uploader.destroy(public_id, resource_type="raw")
+        return True
+    except Exception as e:
+        print(f"Failed to delete from cloudinary: {e}")
+        return False
