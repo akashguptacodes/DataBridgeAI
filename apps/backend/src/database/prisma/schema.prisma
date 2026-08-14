@@ -61,6 +61,7 @@ model Tenant {
   conversations       Conversation[]
   auditLogs           AuditLog[]
   documents           Document[]
+  developerApiKeys    DeveloperApiKey[]
 
   @@index([slug])
 }
@@ -202,4 +203,22 @@ model AuditLog {
   @@index([tenantId])
   @@index([userId])
   @@index([tenantId, resource])
+}
+
+// -----------------------------------------------------------------------------
+// DEVELOPER MODELS
+// -----------------------------------------------------------------------------
+
+model DeveloperApiKey {
+  id        String   @id @default(uuid())
+  tenantId  String
+  name      String   @default("Default Key")
+  keyHash   String   // Stores a hashed version of the API key
+  lastUsed  DateTime?
+  createdAt DateTime @default(now())
+
+  // Relationships
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
 }

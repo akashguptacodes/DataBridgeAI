@@ -103,6 +103,7 @@ import conversationRoutes from './routes/conversations/index.js';
 import settingsRoutes from './routes/settings/index.js';
 import dashboardRoutes from './routes/dashboard/index.js';
 import teamRoutes from './routes/team/index.js';
+import developerRoutes from './routes/developer/index.js';
 import { adminRouter } from './routes/admin/index.js';
 
 app.use(`${API_PREFIX}/chat`, chatRoutes);
@@ -111,6 +112,7 @@ app.use(`${API_PREFIX}/conversations`, conversationRoutes);
 app.use(`${API_PREFIX}/settings`, settingsRoutes);
 app.use(`${API_PREFIX}/dashboard`, dashboardRoutes);
 app.use(`${API_PREFIX}/team`, teamRoutes);
+app.use(`${API_PREFIX}/developer`, developerRoutes);
 app.use(`${API_PREFIX}/admin`, adminRouter);
 
 /**

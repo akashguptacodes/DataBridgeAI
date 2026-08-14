@@ -6,41 +6,55 @@ DataBridgeAI — Request Logging Middleware
 
 import time
 import uuid
-from fastapi import Request
-from starlette.middleware.base import BaseHTTPMiddleware
 import structlog
 
 logger = structlog.get_logger("ai-service.middleware")
 
-class RequestLoggingMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+class RequestLoggingMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+            
+        headers = dict(scope.get("headers", []))
+        request_id_bytes = headers.get(b"x-request-id", b"")
+        request_id = request_id_bytes.decode("utf-8") if request_id_bytes else str(uuid.uuid4())
         
-        # Bind request_id to the structlog context for this request
+        client = scope.get("client")
+        client_ip = client[0] if client else "unknown"
+        
         structlog.contextvars.clear_contextvars()
         structlog.contextvars.bind_contextvars(
             request_id=request_id,
-            method=request.method,
-            path=request.url.path,
-            client_ip=request.client.host if request.client else "unknown"
+            method=scope["method"],
+            path=scope["path"],
+            client_ip=client_ip
         )
-
+        
         start_time = time.time()
         
+        status_code = [500]
+        
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                status_code[0] = message.get("status", 500)
+                # Inject request ID into headers
+                headers_list = list(message.get("headers", []))
+                headers_list.append((b"x-request-id", request_id.encode("utf-8")))
+                message["headers"] = headers_list
+            await send(message)
+            
         try:
-            response = await call_next(request)
+            await self.app(scope, receive, send_wrapper)
             process_time_ms = (time.time() - start_time) * 1000
             
             logger.info(
                 "Request completed",
-                status_code=response.status_code,
+                status_code=status_code[0],
                 duration_ms=round(process_time_ms, 2)
             )
-            
-            # Inject request ID into response
-            response.headers["X-Request-ID"] = request_id
-            return response
-            
         except Exception as e:
             process_time_ms = (time.time() - start_time) * 1000
             logger.exception(

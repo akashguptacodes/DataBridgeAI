@@ -12,8 +12,22 @@ from app.config.settings import settings
 from app.logging.logger import setup_logging, logger
 from app.middleware.request_logging import RequestLoggingMiddleware
 from app.middleware.exceptions import setup_exception_handlers
+from app.middleware.mcp_auth import MCPAuthMiddleware
 from app.clients.http_client import HttpClient
 from app.api.v1.router import v1_router
+
+import sys
+import os
+
+# Add mcp directory to sys.path so the mcp servers can import local files (e.g. database_tools)
+mcp_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "mcp"))
+if mcp_path not in sys.path:
+    sys.path.insert(0, mcp_path)
+
+# Import MCP Servers
+from database_server import mcp as db_mcp
+from chart_server import mcp as chart_mcp
+from document_server import mcp as doc_mcp
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -40,6 +54,7 @@ app = FastAPI(
 
 # 1. Global Middlewares (Order matters!)
 app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(MCPAuthMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], # Should be restricted in production
@@ -50,6 +65,11 @@ app.add_middleware(
 
 # 2. Setup Exception Handlers
 setup_exception_handlers(app)
+
+# 3. Mount MCP SSE Servers
+app.mount("/mcp/database", db_mcp.http_app(transport="sse"))
+app.mount("/mcp/charts", chart_mcp.http_app(transport="sse"))
+app.mount("/mcp/documents", doc_mcp.http_app(transport="sse"))
 
 # 3. Register Routers
 app.include_router(v1_router, prefix="/api/v1")

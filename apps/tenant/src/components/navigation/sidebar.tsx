@@ -10,7 +10,7 @@
 
 "use client";
 
-import { ChevronLeft, ChevronRight, LayoutDashboard, MessageSquare, Settings, CreditCard, Users, FileText, Database, User, Shield } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutDashboard, MessageSquare, Settings, Database, Code, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSidebar } from "@/contexts/sidebar-context";
 import { NavLink } from "./nav-link";
@@ -34,6 +34,7 @@ const navGroups: NavGroup[] = [
     items: [
       { label: "General", href: "/settings?tab=general", icon: Settings },
       { label: "Database", href: "/settings?tab=database", icon: Database },
+      { label: "Developer", href: "/settings/developer", icon: Code },
     ],
   },
 ];
