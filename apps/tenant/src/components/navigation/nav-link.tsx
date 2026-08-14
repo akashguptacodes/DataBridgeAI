@@ -54,7 +54,7 @@ export function NavLink({ item, isCollapsed, onClick }: NavLinkProps) {
 
   if (isCollapsed) {
     return (
-      <Tooltip delayDuration={0}>
+      <Tooltip>
         <TooltipTrigger render={content} />
         <TooltipContent side="right" className="flex items-center gap-4">
           {item.label}
