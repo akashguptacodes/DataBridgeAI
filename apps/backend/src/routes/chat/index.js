@@ -17,9 +17,9 @@ router.post('/', authenticate, resolveTenant, authorize('OWNER', 'ADMIN', 'ANALY
       return res.status(400).json({ error: 'Question is required' });
     }
 
-    // AI_SERVICE_URL is something like http://localhost:8000
-    // We assume the AI service endpoints remain the same
-    const aiUrl = `${process.env.AI_SERVICE_URL}/api/v1/agent/run`;
+    // AI_SERVICE_URL is set in Render, defaults to localhost in dev
+    const AI_BASE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8000';
+    const aiUrl = `${AI_BASE_URL}/api/v1/agent/run`;
     
     logger.info(`Forwarding question to AI Service: ${aiUrl}`);
     

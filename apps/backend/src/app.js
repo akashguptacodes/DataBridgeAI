@@ -48,9 +48,18 @@ app.use(cors({
     if (process.env.FRONTEND_URL && origin === process.env.FRONTEND_URL) {
       return callback(null, true);
     }
+
+    // Allow any Vercel deployments (preview/production) for this tenant setup
+    if (origin.match(/^https?:\/\/.*\.vercel\.app$/)) {
+      return callback(null, true);
+    }
     
-    // In production, you would check against a list of allowed tenant domains here
-    // For now, if we are in dev we might just allow all, but restricting is better
+    // Allow if FRONTEND_URLS comma-separated list is provided in cloud
+    if (process.env.FRONTEND_URLS) {
+      const allowedOrigins = process.env.FRONTEND_URLS.split(',').map(s => s.trim());
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+    }
+    
     return callback(new Error('Not allowed by CORS'));
   },
   credentials: true,

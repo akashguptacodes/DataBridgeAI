@@ -10,7 +10,7 @@ export default function PublicLandingPage() {
       
       <main className="mt-12 flex space-x-4">
         <a 
-          href="http://localhost:3001/login"
+          href={`${process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}/login`}
           className="px-6 py-3 bg-slate-200 text-slate-800 font-medium rounded-lg hover:bg-slate-300 transition-colors shadow-sm"
         >
           Platform Admin

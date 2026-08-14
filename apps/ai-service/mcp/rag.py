@@ -29,7 +29,13 @@ if not os.getenv("GEMINI_API_KEY"):
     raise ValueError("GEMINI_API_KEY is not set in the .env file!")
 
 # Initialize Qdrant Client (Connecting to Docker container)
-client = QdrantClient(url=os.getenv("QDRANT_URL", "http://localhost:6333"))
+qdrant_url = os.getenv("QDRANT_URL", "http://localhost:6333")
+qdrant_api_key = os.getenv("QDRANT_API_KEY")
+
+if qdrant_api_key:
+    client = QdrantClient(url=qdrant_url, api_key=qdrant_api_key)
+else:
+    client = QdrantClient(url=qdrant_url)
 COLLECTION_NAME = "documents"
 
 # Initialize Gemini Embeddings

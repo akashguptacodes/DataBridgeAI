@@ -33,14 +33,14 @@ export default function MissingTenantPage() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 w-full">
-            <Link 
-              href="http://localhost:3000"
+            <a 
+              href={process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"} 
               className="flex-1 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-xl font-medium transition-all shadow-sm hover:shadow-md"
             >
               Back to Homepage
-            </Link>
+            </a>
             <a 
-              href="http://localhost:3001/login"
+              href={`${process.env.NEXT_PUBLIC_ADMIN_URL || "http://localhost:3001"}/login`}
               className="flex-1 flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 py-3 px-6 rounded-xl font-medium transition-all"
             >
               Admin Login <ExternalLink className="w-4 h-4 text-slate-400" />
