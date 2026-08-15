@@ -13,6 +13,7 @@
 import { useState, useEffect } from "react";
 import { Menu } from "lucide-react";
 import { useSidebar } from "@/contexts/sidebar-context";
+import { useAuth } from "@/contexts/auth-context";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
@@ -29,7 +30,17 @@ import {
 
 export function TopNavbar() {
   const { toggleMobileSidebar } = useSidebar();
+  const { logout } = useAuth();
   const [user, setUser] = useState<any>(null);
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      window.location.href = '/login';
+    } catch (err) {
+      console.error('Logout failed', err);
+    }
+  };
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -86,7 +97,7 @@ export function TopNavbar() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => window.location.href = '/settings?tab=general'}>Settings</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive">Log out</DropdownMenuItem>
+            <DropdownMenuItem className="text-destructive" onClick={handleLogout}>Log out</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
