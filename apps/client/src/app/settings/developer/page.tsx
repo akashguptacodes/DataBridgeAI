@@ -79,7 +79,7 @@ export default function DeveloperSettings() {
       </div>
 
       {newKey && (
-        <div className="bg-emerald-950/30 border border-emerald-900/50 p-6 rounded-xl space-y-4">
+        <div className="bg-emerald-950/30 border border-emerald-900/50 p-6 rounded space-y-4">
           <div className="flex items-center gap-2 text-emerald-400 font-medium">
             <Key className="w-5 h-5" />
             New API Key Generated!
@@ -88,12 +88,12 @@ export default function DeveloperSettings() {
             Please copy this key now. For security reasons, you will <strong>never</strong> be able to see it again.
           </p>
           <div className="flex items-center gap-3">
-            <code className="bg-black/50 px-4 py-3 rounded-lg flex-1 text-emerald-400 font-mono text-sm break-all">
+            <code className="bg-black/50 px-4 py-3 rounded flex-1 text-emerald-400 font-mono text-sm break-all">
               {newKey.key}
             </code>
             <button
               onClick={() => copyToClipboard(newKey.key)}
-              className="p-3 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-white transition-colors"
+              className="p-3 bg-emerald-600 hover:bg-emerald-500 rounded text-white transition-colors"
             >
               <Copy className="w-5 h-5" />
             </button>
@@ -101,12 +101,12 @@ export default function DeveloperSettings() {
         </div>
       )}
 
-      <div className="bg-neutral-900 border border-neutral-800 rounded-xl overflow-hidden">
+      <div className="bg-neutral-900 border border-neutral-800 rounded overflow-hidden">
         <div className="p-6 border-b border-neutral-800 flex items-center justify-between">
           <h2 className="text-xl font-semibold text-white">API Keys</h2>
           <button
             onClick={generateKey}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors font-medium text-sm"
+            className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded transition-colors font-medium text-sm"
           >
             <Plus className="w-4 h-4" />
             Generate New Key
@@ -133,7 +133,7 @@ export default function DeveloperSettings() {
                 </div>
                 <button
                   onClick={() => deleteKey(k.id)}
-                  className="p-2 text-red-400 hover:bg-red-950 rounded-lg transition-colors"
+                  className="p-2 text-red-400 hover:bg-red-950 rounded transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -143,7 +143,7 @@ export default function DeveloperSettings() {
         </div>
       </div>
 
-      <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-6 space-y-6">
+      <div className="bg-neutral-900 border border-neutral-800 rounded p-6 space-y-6">
         <div>
           <h2 className="text-xl font-semibold text-white flex items-center gap-2">
             <Server className="w-5 h-5 text-indigo-400" />
@@ -180,11 +180,11 @@ export default function DeveloperSettings() {
     }
   }
 }`)}
-            className="absolute top-4 right-4 p-2 bg-neutral-800 hover:bg-neutral-700 text-gray-300 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute top-4 right-4 p-2 bg-neutral-800 hover:bg-neutral-700 text-gray-300 rounded opacity-0 group-hover:opacity-100 transition-opacity"
           >
             <Copy className="w-4 h-4" />
           </button>
-          <pre className="bg-black p-4 rounded-xl overflow-x-auto text-sm text-gray-300 font-mono">
+          <pre className="bg-black p-4 rounded overflow-x-auto text-sm text-gray-300 font-mono">
             {`{
   "mcpServers": {
     "DataBridgeAI_Database": {

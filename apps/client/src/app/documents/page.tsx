@@ -99,7 +99,7 @@ export default function DocumentsPage() {
     <div className="flex flex-col min-h-screen bg-transparent p-8">
       <div className="max-w-3xl mx-auto w-full space-y-8">
 
-        <header className="bg-card rounded-xl shadow-sm border border-border p-6 flex items-center justify-between">
+        <header className="bg-card rounded shadow-sm border border-border p-6 flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Document Management</h1>
             <p className="text-muted-foreground text-sm mt-1">Upload files to the Enterprise Knowledge Base</p>
@@ -107,14 +107,14 @@ export default function DocumentsPage() {
         </header>
 
         {/* Upload Section */}
-        <section className="bg-card rounded-xl shadow-sm border border-border p-6">
+        <section className="bg-card rounded shadow-sm border border-border p-6">
           <h2 className="text-lg font-semibold text-foreground mb-4">Upload Document</h2>
 
           <div className="flex items-center space-x-4">
             <div className="flex-1">
               <label
                 htmlFor="file-upload"
-                className="flex items-center justify-center w-full px-4 py-6 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors bg-background/50"
+                className="flex items-center justify-center w-full px-4 py-6 border-2 border-dashed border-border rounded cursor-pointer hover:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors bg-background/50"
               >
                 <div className="text-center">
                   <svg className="mx-auto h-12 w-12 text-muted-foreground" stroke="currentColor" fill="none" viewBox="0 0 48 48" aria-hidden="true">
@@ -134,7 +134,7 @@ export default function DocumentsPage() {
             <button
               onClick={handleUpload}
               disabled={!file || isUploading}
-              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-medium rounded-lg shadow-sm transition-colors flex items-center space-x-2"
+              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white font-medium rounded shadow-sm transition-colors flex items-center space-x-2"
             >
               {isUploading ? (
                 <>
@@ -151,14 +151,14 @@ export default function DocumentsPage() {
           </div>
 
           {uploadStatus && (
-            <div className={`mt-4 p-4 rounded-lg flex items-start space-x-3 ${uploadStatus.type === 'success' ? 'bg-green-500/10 text-green-700 dark:text-green-400 border border-green-200/50' : 'bg-red-500/10 text-red-700 dark:text-red-400 border border-red-200/50'}`}>
+            <div className={`mt-4 p-4 rounded flex items-start space-x-3 ${uploadStatus.type === 'success' ? 'bg-green-500/10 text-green-700 dark:text-green-400 border border-green-200/50' : 'bg-red-500/10 text-red-700 dark:text-red-400 border border-red-200/50'}`}>
               <div className="flex-1 text-sm font-medium">{uploadStatus.message}</div>
             </div>
           )}
         </section>
 
         {/* Documents List */}
-        <section className="bg-card rounded-xl shadow-sm border border-border p-6">
+        <section className="bg-card rounded shadow-sm border border-border p-6">
           <h2 className="text-lg font-semibold text-foreground mb-4 flex justify-between items-center">
             <span>Available Documents</span>
             <button onClick={fetchDocuments} className="text-sm text-blue-600 hover:text-blue-800 flex items-center">
@@ -172,7 +172,7 @@ export default function DocumentsPage() {
           {isLoadingDocs ? (
             <div className="py-8 text-center text-muted-foreground">Loading documents...</div>
           ) : documents.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground border-2 border-dashed border-border rounded-lg bg-background/50">
+            <div className="py-8 text-center text-muted-foreground border-2 border-dashed border-border rounded bg-background/50">
               No documents found. Upload one to get started.
             </div>
           ) : (
@@ -193,13 +193,13 @@ export default function DocumentsPage() {
                       href={doc.cloudinaryUrl} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium px-3 py-1 bg-blue-50 dark:bg-blue-900/30 rounded-lg transition-colors"
+                      className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium px-3 py-1 bg-blue-50 dark:bg-blue-900/30 rounded transition-colors"
                     >
                       View
                     </a>
                     <button 
                       onClick={() => handleDelete(doc.id, doc.name)}
-                      className="text-sm text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 font-medium px-3 py-1 bg-red-50 dark:bg-red-900/30 rounded-lg transition-colors"
+                      className="text-sm text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 font-medium px-3 py-1 bg-red-50 dark:bg-red-900/30 rounded transition-colors"
                     >
                       Delete
                     </button>

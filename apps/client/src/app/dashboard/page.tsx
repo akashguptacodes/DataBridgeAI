@@ -79,7 +79,7 @@ export default function DashboardPage() {
                   <CardTitle className="text-sm font-medium text-muted-foreground">
                     {stat.title}
                   </CardTitle>
-                  <div className={`p-2 rounded-lg ${stat.bg}`}>
+                  <div className={`p-2 rounded ${stat.bg}`}>
                     <stat.icon className={`h-4 w-4 ${stat.color}`} />
                   </div>
                 </CardHeader>
@@ -97,7 +97,7 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="pl-2 flex items-center justify-center h-[250px]">
             {loading ? (
-              <Skeleton className="h-full w-full rounded-xl" />
+              <Skeleton className="h-full w-full rounded" />
             ) : (
               <div className="flex flex-col items-center justify-center text-muted-foreground space-y-3">
                 <Activity className="h-12 w-12 text-muted" />

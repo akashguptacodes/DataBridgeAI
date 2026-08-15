@@ -167,7 +167,7 @@ export default function ChatPage() {
         <div className="p-5 border-b border-border">
           <button
             onClick={createNewChat}
-            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white py-2.5 px-4 rounded-xl font-medium shadow-md shadow-blue-500/20 hover:shadow-lg hover:shadow-blue-500/30 transition-all duration-300 transform hover:-translate-y-0.5"
+            className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-2.5 px-4 rounded-md font-medium shadow-sm transition-all duration-300 transform hover:-translate-y-0.5"
           >
             <PlusCircle size={18} />
             New Chat
@@ -185,7 +185,7 @@ export default function ChatPage() {
               <button
                 key={conv.id}
                 onClick={() => loadConversation(conv.id)}
-                className={`w-full group flex items-center gap-3 text-left px-4 py-3 rounded-xl mb-2 transition-all duration-200 ${
+                className={`w-full group flex items-center gap-3 text-left px-4 py-3 rounded-md mb-2 transition-all duration-200 ${
                   activeConversationId === conv.id 
                     ? 'bg-blue-50/80 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 shadow-sm border border-blue-100/50 dark:border-blue-800/50' 
                     : 'hover:bg-gray-100/50 dark:hover:bg-slate-800 text-muted-foreground border border-transparent'
@@ -221,8 +221,8 @@ export default function ChatPage() {
         <main className="flex-1 overflow-y-auto px-4 md:px-8 pt-24 pb-32 flex flex-col space-y-8 scroll-smooth">
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-muted-foreground space-y-6 animate-in fade-in zoom-in duration-500">
-              <div className="w-20 h-20 bg-gradient-to-tr from-blue-100 to-indigo-50 dark:from-blue-900/40 dark:to-indigo-900/40 text-indigo-500 dark:text-indigo-400 rounded-3xl flex items-center justify-center shadow-lg shadow-indigo-100/50 dark:shadow-none transform -rotate-6">
-                <MessageSquare size={36} className="transform rotate-6" />
+              <div className="w-20 h-20 bg-muted text-muted-foreground rounded-md flex items-center justify-center border border-border">
+                <MessageSquare size={36} />
               </div>
               <div className="text-center space-y-2">
                 <p className="text-2xl font-semibold text-foreground tracking-tight">How can I help you today?</p>
@@ -235,10 +235,10 @@ export default function ChatPage() {
               return (
                 <div key={msg.id} className={`flex w-full animate-in slide-in-from-bottom-2 fade-in duration-300 ${msg.role === 'USER' ? 'justify-end' : 'justify-start'}`}>
 
-                  <div className={`max-w-[85%] md:max-w-[75%] rounded-3xl p-5 shadow-sm transition-all hover:shadow-md ${
+                  <div className={`max-w-[85%] md:max-w-[75%] rounded p-5 shadow-sm transition-all border border-border ${
                     msg.role === 'USER' 
-                      ? 'bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-tr-sm' 
-                      : 'bg-card text-foreground rounded-tl-sm border border-border'
+                      ? 'bg-primary text-primary-foreground' 
+                      : 'bg-card text-foreground'
                   }`}>
                     {msg.role === 'ASSISTANT' && parsed.route && (
                       <div className="flex items-center gap-2 mb-3">
@@ -255,7 +255,7 @@ export default function ChatPage() {
                         <img
                           src={msg.chartUrl || parsed.chartUrl}
                           alt="Generated Chart"
-                          className="rounded-xl shadow-sm w-full h-auto bg-white/10 object-contain hover:scale-[1.02] transition-transform duration-300 cursor-zoom-in"
+                          className="rounded border border-border shadow-sm w-full h-auto object-contain hover:scale-[1.02] transition-transform duration-300 cursor-zoom-in"
                         />
                       </div>
                     )}
@@ -267,7 +267,7 @@ export default function ChatPage() {
 
           {isLoading && (
             <div className="flex w-full justify-start animate-in fade-in duration-300">
-              <div className="bg-card text-foreground rounded-3xl rounded-tl-sm p-5 shadow-sm border border-border flex items-center space-x-3">
+              <div className="bg-card text-foreground rounded p-5 shadow-sm border border-border flex items-center space-x-3">
                 <div className="flex gap-1.5">
                   <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce"></div>
                   <div className="w-2 h-2 bg-indigo-400 rounded-full animate-bounce" style={{ animationDelay: '0.15s' }}></div>
@@ -289,8 +289,8 @@ export default function ChatPage() {
           </div>
         )}
 
-        <footer className="absolute bottom-6 w-full px-4 md:px-8 z-10">
-          <div className="max-w-4xl mx-auto flex items-end gap-2 bg-background rounded-3xl shadow-xl shadow-gray-200/50 dark:shadow-none border border-border p-2 pl-4 focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-300 transition-all">
+        <footer className="absolute bottom-3 w-full px-4 md:px-8 z-10">
+          <div className="max-w-4xl mx-auto flex items-end gap-2 bg-background rounded-md shadow-sm border border-border p-1.5 pl-3 focus-within:ring-2 focus-within:ring-ring focus-within:border-primary transition-all">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -303,19 +303,16 @@ export default function ChatPage() {
               placeholder="Message your enterprise agent..."
               disabled={isLoading}
               rows={1}
-              className="flex-1 py-3 bg-transparent text-foreground focus:outline-none placeholder:text-muted-foreground resize-none max-h-32 min-h-[44px]"
+              className="flex-1 py-2 text-sm bg-transparent text-foreground focus:outline-none placeholder:text-muted-foreground resize-none max-h-32 min-h-[36px]"
               style={{ overflow: 'hidden' }}
             />
             <button
               onClick={handleSend}
               disabled={isLoading || !input.trim()}
-              className="p-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:from-gray-300 disabled:to-gray-300 disabled:cursor-not-allowed text-white rounded-2xl shadow-md transition-all transform hover:scale-105 disabled:hover:scale-100 flex items-center justify-center shrink-0 h-12 w-12"
+              className="p-2 bg-primary hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground text-primary-foreground rounded-md shadow-sm transition-all flex items-center justify-center shrink-0 h-10 w-10"
             >
               <Send size={18} className="mr-0.5" />
             </button>
-          </div>
-          <div className="text-center mt-3 text-[11px] text-gray-400 font-medium tracking-wide">
-            DataBridgeAI can make mistakes. Consider verifying important information.
           </div>
         </footer>
       </div>
