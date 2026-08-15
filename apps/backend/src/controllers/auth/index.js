@@ -58,9 +58,8 @@ export const authController = {
   }),
 
   logout: asyncHandler(async (req, res) => {
-    const clearOptions = { httpOnly: true, secure: config.isProduction, sameSite: 'lax', path: '/' };
-    res.cookie('accessToken', '', { ...clearOptions, expires: new Date(0) });
-    res.cookie('refreshToken', '', { ...clearOptions, expires: new Date(0) });
+    res.cookie('accessToken', '', { ...accessCookieOptions, maxAge: 0 });
+    res.cookie('refreshToken', '', { ...refreshCookieOptions, maxAge: 0 });
 
     res.status(200).json(successResponse('Logout successful'));
   }),

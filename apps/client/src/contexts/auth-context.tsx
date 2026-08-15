@@ -70,7 +70,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || err.error || 'Login failed');
+      if (err.error && Array.isArray(err.error) && err.error.length > 0) {
+        throw new Error(err.error[0].message);
+      }
+      throw new Error(err.message || 'Login failed');
     }
 
     await fetchMe();
@@ -84,10 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      if (err.errors && err.errors.length > 0) {
-        throw new Error(err.errors[0].message);
+      if (err.error && Array.isArray(err.error) && err.error.length > 0) {
+        throw new Error(err.error[0].message);
       }
-      throw new Error(err.message || err.error || 'Signup failed');
+      throw new Error(err.message || 'Signup failed');
     }
 
     await fetchMe();
