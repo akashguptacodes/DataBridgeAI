@@ -19,13 +19,13 @@ class AgentService:
             "active_tools": []
         }
 
-    async def run_agent(self, question: str, tenant_id: str) -> dict:
+    async def run_agent(self, question: str, user_id: str) -> dict:
         """
         Invokes the LangGraph state graph.
         """
         initial_state = {
             "question": question,
-            "tenant_id": tenant_id,
+            "user_id": user_id,
             "route": "",
             "database_result": None,
             "document_result": None,

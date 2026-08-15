@@ -45,3 +45,6 @@ asyncio-extras>=1.3.0
 
 # Logging
 structlog>=24.1.0
+
+# Bug fix for grpc/protobuf on Windows
+protobuf<5

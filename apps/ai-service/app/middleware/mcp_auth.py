@@ -8,8 +8,8 @@ file_handler = logging.FileHandler("mcp_auth_debug.log")
 logger.addHandler(file_handler)
 logger.setLevel(logging.DEBUG)
 
-# Context variable to enforce tenant isolation on external HTTP requests
-current_tenant_id = contextvars.ContextVar("current_tenant_id", default=None)
+# Context variable to enforce user isolation on external HTTP requests
+current_user_id = contextvars.ContextVar("current_user_id", default=None)
 
 class MCPAuthMiddleware:
     def __init__(self, app):
@@ -43,15 +43,15 @@ class MCPAuthMiddleware:
                         return
                     
                     data = resp.json()
-                    tenant_id = data.get("tenant_id")
+                    user_id = data.get("user_id")
                     
                     # Set the context var for the duration of this request
-                    token = current_tenant_id.set(tenant_id)
+                    token = current_user_id.set(user_id)
                     try:
                         await self.app(scope, receive, send)
                         return
                     finally:
-                        current_tenant_id.reset(token)
+                        current_user_id.reset(token)
                         
             except Exception as e:
                 logger.error(f"Failed to verify API key with backend: {e}")

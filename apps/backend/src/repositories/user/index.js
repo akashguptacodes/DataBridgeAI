@@ -22,9 +22,7 @@ export const userRepository = {
 
   async create(data) {
     throw new Error('Not implemented');
-  },
-
-  async getTenantMemberships(userId) {
-    throw new Error('Not implemented');
   }
+
+
 };

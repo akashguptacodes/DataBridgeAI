@@ -13,7 +13,7 @@ class Message(BaseModel):
 
 class ChatRequest(BaseModel):
     session_id: str
-    tenant_id: str
+    user_id: str
     messages: List[Message]
     tools_enabled: bool = True
 

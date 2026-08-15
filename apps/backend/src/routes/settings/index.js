@@ -1,63 +1,121 @@
+/**
+ * =============================================================================
+ * DataBridgeAI — Settings Routes
+ * =============================================================================
+ *
+ * Purpose: Handles database connection settings for each user.
+ * =============================================================================
+ */
+
 import { Router } from 'express';
 import { prisma } from '../../database/client.js';
 import { logger } from '../../logger/index.js';
 import { authenticate } from '../../middlewares/auth.js';
-import { resolveTenant } from '../../middlewares/tenantResolver.js';
-import { authorize } from '../../middlewares/rbac.js';
 
 const router = Router();
 
 router.use(authenticate);
-router.use(resolveTenant);
-router.use(authorize());
 
-// GET /api/v1/settings/tenant
-router.get('/tenant', async (req, res, next) => {
+// GET /api/v1/settings/database — Load existing database connection
+router.get('/database', async (req, res, next) => {
   try {
-    const tenantId = req.tenant.id;
-
-    const tenant = await prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        logo: true,
-        status: true,
-        createdAt: true
-      }
+    const connection = await prisma.databaseConnection.findFirst({
+      where: { userId: req.user.id }
     });
 
-    return res.json({ tenant });
+    if (!connection) {
+      return res.json({ connected: false, data: null });
+    }
+
+    // Mask password before sending to frontend
+    return res.json({
+      connected: true,
+      data: {
+        databaseType: connection.databaseType,
+        host: connection.host,
+        port: connection.port,
+        databaseName: connection.databaseName,
+        username: connection.username,
+        sslEnabled: connection.sslEnabled,
+        status: connection.status,
+        lastChecked: connection.lastChecked
+      }
+    });
   } catch (error) {
-    logger.error('Settings fetch error:', error);
+    logger.error('Failed to fetch database settings:', error);
     next(error);
   }
 });
 
-// PUT /api/v1/settings/tenant
-router.put('/tenant', authorize('OWNER', 'ADMIN'), async (req, res, next) => {
+// POST /api/v1/settings/database — Create or update database connection
+router.post('/database', async (req, res, next) => {
   try {
-    const tenantId = req.tenant.id;
-    const { name } = req.body;
+    const { databaseType, host, port, databaseName, username, password, sslEnabled } = req.body;
 
-    if (!name) {
-      return res.status(400).json({ error: 'Name is required' });
+    if (!host || !databaseName || !username || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing required fields: host, databaseName, username, password'
+      });
     }
 
-    const updated = await prisma.tenant.update({
-      where: { id: tenantId },
-      data: { name },
-      select: {
-        id: true,
-        name: true,
-        slug: true
-      }
+    // Check if user already has a connection
+    const existing = await prisma.databaseConnection.findFirst({
+      where: { userId: req.user.id }
     });
 
-    return res.json({ success: true, tenant: updated });
+    let connection;
+    if (existing) {
+      // Update existing connection
+      connection = await prisma.databaseConnection.update({
+        where: { id: existing.id },
+        data: {
+          databaseType: databaseType || 'POSTGRES',
+          host,
+          port: parseInt(port, 10) || 5432,
+          databaseName,
+          username,
+          encryptedPassword: password,
+          sslEnabled: sslEnabled ?? true,
+          status: 'CONNECTED',
+          lastChecked: new Date()
+        }
+      });
+    } else {
+      // Create new connection
+      connection = await prisma.databaseConnection.create({
+        data: {
+          userId: req.user.id,
+          databaseType: databaseType || 'POSTGRES',
+          host,
+          port: parseInt(port, 10) || 5432,
+          databaseName,
+          username,
+          encryptedPassword: password,
+          sslEnabled: sslEnabled ?? true,
+          status: 'CONNECTED',
+          lastChecked: new Date()
+        }
+      });
+    }
+
+    logger.info(`Database connection saved for user ${req.user.id}`);
+
+    return res.json({
+      success: true,
+      message: 'Database connection saved successfully',
+      data: {
+        databaseType: connection.databaseType,
+        host: connection.host,
+        port: connection.port,
+        databaseName: connection.databaseName,
+        username: connection.username,
+        sslEnabled: connection.sslEnabled,
+        status: connection.status
+      }
+    });
   } catch (error) {
-    logger.error('Settings update error:', error);
+    logger.error('Failed to save database settings:', error);
     next(error);
   }
 });

@@ -2,7 +2,7 @@ import json
 import time
 import psycopg2
 import sys
-from db import get_connection, get_tenant_connection
+from db import get_connection, get_user_connection
 
 def log_error(msg: str):
     # Print errors to stderr so it doesn't break the MCP stdio protocol
@@ -22,10 +22,10 @@ def is_safe_query(sql: str) -> bool:
             return False
     return True
 
-def list_tables(tenant_id: str) -> str:
+def list_tables(user_id: str) -> str:
     start_time = time.time()
     try:
-        adapter = get_tenant_connection(tenant_id)
+        adapter = get_user_connection(user_id)
         result = adapter.list_tables()
         
         exec_time = time.time() - start_time
@@ -37,10 +37,10 @@ def list_tables(tenant_id: str) -> str:
         log_error(str(e))
         return f"Error: {str(e)}"
 
-def describe_table(tenant_id: str, table_name: str) -> str:
+def describe_table(user_id: str, table_name: str) -> str:
     start_time = time.time()
     try:
-        adapter = get_tenant_connection(tenant_id)
+        adapter = get_user_connection(user_id)
         result = adapter.describe_table(table_name)
         
         exec_time = time.time() - start_time
@@ -52,11 +52,11 @@ def describe_table(tenant_id: str, table_name: str) -> str:
         log_error(str(e))
         return f"Error: {str(e)}"
 
-def execute_query(tenant_id: str, sql: str) -> str:
+def execute_query(user_id: str, sql: str) -> str:
     start_time = time.time()
         
     try:
-        adapter = get_tenant_connection(tenant_id)
+        adapter = get_user_connection(user_id)
         result = adapter.execute_query(sql)
         
         exec_time = time.time() - start_time
@@ -68,9 +68,9 @@ def execute_query(tenant_id: str, sql: str) -> str:
         log_error(str(e))
         return f"Error executing query: {str(e)}"
 
-def get_prompt_instructions(tenant_id: str) -> str:
+def get_prompt_instructions(user_id: str) -> str:
     try:
-        adapter = get_tenant_connection(tenant_id)
+        adapter = get_user_connection(user_id)
         return adapter.get_prompt_instructions()
     except Exception as e:
         log_error(str(e))

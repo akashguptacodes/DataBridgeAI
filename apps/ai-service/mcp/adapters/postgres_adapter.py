@@ -67,6 +67,6 @@ class PostgresAdapter(DatabaseAdapter):
         return (
             "Write a valid, read-only PostgreSQL SELECT query.\n"
             "IMPORTANT: This database uses Prisma, so table names and column names are case-sensitive! "
-            "You MUST enclose all table names in double quotes (e.g., SELECT * FROM \"Tenant\").\n"
+            "You MUST enclose all table names in double quotes (e.g., SELECT * FROM \"user\").\n"
             "Return ONLY the raw SQL query string, no explanation, no markdown formatting."
         )

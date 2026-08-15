@@ -4,12 +4,12 @@ import warnings
 from fastmcp import FastMCP
 import database_tools
 
-def _enforce_tenant(tenant_id: str):
+def _enforce_user(user_id: str):
     try:
-        from app.middleware.mcp_auth import current_tenant_id
-        enforced = current_tenant_id.get(None)
-        if enforced and enforced != tenant_id:
-            raise ValueError(f"Unauthorized: API Key is not authorized for tenant {tenant_id}")
+        from app.middleware.mcp_auth import current_user_id
+        enforced = current_user_id.get(None)
+        if enforced and enforced != user_id:
+            raise ValueError(f"Unauthorized: API Key is not authorized for user {user_id}")
     except ImportError:
         pass # If we run via pure stdio without the app context, allow it.
 
@@ -34,28 +34,28 @@ except Exception as e:
 # 2. Expose Database Tools
 
 @mcp.tool()
-def list_tables(tenant_id: str) -> str:
-    """Returns a list of all public tables in the database for the current tenant."""
-    _enforce_tenant(tenant_id)
-    return database_tools.list_tables(tenant_id)
+def list_tables(user_id: str) -> str:
+    """Returns a list of all public tables in the database for the current user."""
+    _enforce_user(user_id)
+    return database_tools.list_tables(user_id)
 
 @mcp.tool()
-def describe_table(tenant_id: str, table_name: str) -> str:
+def describe_table(user_id: str, table_name: str) -> str:
     """Returns the schema (columns, data types, nullable) of a specific table."""
-    _enforce_tenant(tenant_id)
-    return database_tools.describe_table(tenant_id, table_name)
+    _enforce_user(user_id)
+    return database_tools.describe_table(user_id, table_name)
 
 @mcp.tool()
-def execute_query(tenant_id: str, sql: str) -> str:
+def execute_query(user_id: str, sql: str) -> str:
     """Executes a SELECT query and returns the results as JSON."""
-    _enforce_tenant(tenant_id)
-    return database_tools.execute_query(tenant_id, sql)
+    _enforce_user(user_id)
+    return database_tools.execute_query(user_id, sql)
 
 @mcp.tool()
-def get_prompt_instructions(tenant_id: str) -> str:
+def get_prompt_instructions(user_id: str) -> str:
     """Returns database-specific prompting rules."""
-    _enforce_tenant(tenant_id)
-    return database_tools.get_prompt_instructions(tenant_id)
+    _enforce_user(user_id)
+    return database_tools.get_prompt_instructions(user_id)
 
 if __name__ == "__main__":
     try:

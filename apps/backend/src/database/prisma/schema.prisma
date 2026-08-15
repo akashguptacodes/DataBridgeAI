@@ -18,11 +18,7 @@ datasource db {
 // ENUMS
 // -----------------------------------------------------------------------------
 
-enum TenantStatus {
-  ACTIVE
-  INACTIVE
-  SUSPENDED
-}
+
 
 enum DatabaseType {
   POSTGRES
@@ -44,27 +40,7 @@ enum AIProvider {
 // CORE MODELS
 // -----------------------------------------------------------------------------
 
-model Tenant {
-  id        String       @id @default(uuid())
-  name      String
-  email     String       @unique
-  slug      String       @unique
-  logo      String?
-  status    TenantStatus @default(ACTIVE)
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
 
-  // Relationships
-  users               User[]
-  databaseConnections DatabaseConnection[]
-  aiConfigurations    AIConfiguration[]
-  conversations       Conversation[]
-  auditLogs           AuditLog[]
-  documents           Document[]
-  developerApiKeys    DeveloperApiKey[]
-
-  @@index([slug])
-}
 
 model User {
   id                String   @id @default(uuid())
@@ -77,12 +53,13 @@ model User {
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  tenantId          String?
-
   // Relationships
-  tenant       Tenant?        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  conversations Conversation[]
-  auditLogs    AuditLog[]
+  databaseConnections DatabaseConnection[]
+  aiConfigurations    AIConfiguration[]
+  conversations       Conversation[]
+  auditLogs           AuditLog[]
+  documents           Document[]
+  developerApiKeys    DeveloperApiKey[]
 
   @@index([email])
 }
@@ -95,7 +72,7 @@ model User {
 
 model DatabaseConnection {
   id                String       @id @default(uuid())
-  tenantId          String
+  userId            String
   databaseType      DatabaseType
   host              String
   port              Int
@@ -109,14 +86,14 @@ model DatabaseConnection {
   updatedAt         DateTime     @updatedAt
 
   // Relationships
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([tenantId])
+  @@index([userId])
 }
 
 model AIConfiguration {
   id              String     @id @default(uuid())
-  tenantId        String
+  userId          String
   provider        AIProvider
   managed         Boolean    @default(false)
   encryptedApiKey String?
@@ -127,10 +104,10 @@ model AIConfiguration {
   updatedAt       DateTime   @updatedAt
 
   // Relationships
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([tenantId, provider])
-  @@index([tenantId])
+  @@unique([userId, provider])
+  @@index([userId])
 }
 
 // -----------------------------------------------------------------------------
@@ -139,18 +116,15 @@ model AIConfiguration {
 
 model Conversation {
   id        String   @id @default(uuid())
-  tenantId  String
   userId    String
   title     String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relationships
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages Message[]
 
-  @@index([tenantId])
   @@index([userId])
 }
 
@@ -170,16 +144,16 @@ model Message {
 
 model Document {
   id                 String   @id @default(uuid())
-  tenantId           String
+  userId             String
   name               String
   cloudinaryUrl      String
   cloudinaryPublicId String
   createdAt          DateTime @default(now())
 
   // Relationships
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([tenantId])
+  @@index([userId])
 }
 
 // -----------------------------------------------------------------------------
@@ -188,7 +162,6 @@ model Document {
 
 model AuditLog {
   id        String   @id @default(uuid())
-  tenantId  String
   userId    String
   action    String
   resource  String
@@ -197,12 +170,10 @@ model AuditLog {
   createdAt DateTime @default(now())
 
   // Relationships
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([tenantId])
   @@index([userId])
-  @@index([tenantId, resource])
+  @@index([userId, resource])
 }
 
 // -----------------------------------------------------------------------------
@@ -211,14 +182,14 @@ model AuditLog {
 
 model DeveloperApiKey {
   id        String   @id @default(uuid())
-  tenantId  String
+  userId    String
   name      String   @default("Default Key")
   keyHash   String   // Stores a hashed version of the API key
   lastUsed  DateTime?
   createdAt DateTime @default(now())
 
   // Relationships
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([tenantId])
+  @@index([userId])
 }

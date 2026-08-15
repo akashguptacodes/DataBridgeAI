@@ -12,11 +12,11 @@ import { prisma } from '../../database/client.js';
 
 export const auditRepository = {
   // Placeholder structure
-  async createLog(tenantId, userId, action, resource, metadata = null) {
+  async createLog(userId, action, resource, metadata = null) {
     throw new Error('Not implemented');
   },
   
-  async getTenantLogs(tenantId, pagination) {
+  async getLogs(pagination) {
     throw new Error('Not implemented');
   }
 };

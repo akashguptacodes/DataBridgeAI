@@ -11,7 +11,7 @@ import { prisma } from '../../database/client.js';
 
 export const chatRepository = {
   // Placeholder structure
-  async createSession(tenantId, userId, title) {
+  async createSession(userId, title) {
     throw new Error('Not implemented');
   },
   
@@ -19,7 +19,7 @@ export const chatRepository = {
     throw new Error('Not implemented');
   },
 
-  async getSessionHistory(sessionId, tenantId) {
+  async getSessionHistory(sessionId) {
     throw new Error('Not implemented');
   }
 };

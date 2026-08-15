@@ -11,13 +11,13 @@ mcp_dir = os.path.join(base_dir, "mcp")
 router = APIRouter()
 
 class DocumentIngestRequest(BaseModel):
-    tenant_id: str
+    user_id: str
     file_path: str
 
 @router.post("/ingest")
 def ingest_document(request: DocumentIngestRequest) -> Any:
     """
-    Calls the Document RAG tool directly to ingest a document for a given tenant.
+    Calls the Document RAG tool directly to ingest a document for a given user.
     """
     if not os.path.exists(request.file_path):
         raise HTTPException(status_code=400, detail=f"File not found: {request.file_path}")
@@ -28,7 +28,7 @@ def ingest_document(request: DocumentIngestRequest) -> Any:
         sys.path.pop(0)
         
         # Call the tool directly to avoid anyio TaskGroup collisions in FastAPI
-        res_json = document_tools.ingest_document(request.tenant_id, request.file_path)
+        res_json = document_tools.ingest_document(request.user_id, request.file_path)
         parsed = json.loads(res_json)
         
         if isinstance(parsed, dict) and "error" in parsed:
@@ -41,9 +41,9 @@ def ingest_document(request: DocumentIngestRequest) -> Any:
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("")
-def list_documents(tenant_id: str = "default") -> Any:
+def list_documents(user_id: str = "default") -> Any:
     """
-    Lists documents for the specified tenant using the Document RAG tool directly.
+    Lists documents for the specified user using the Document RAG tool directly.
     """
     try:
         sys.path.insert(0, mcp_dir)
@@ -51,7 +51,7 @@ def list_documents(tenant_id: str = "default") -> Any:
         sys.path.pop(0)
         
         # Call the tool directly to avoid anyio TaskGroup collisions in FastAPI
-        res_json = document_tools.list_documents(tenant_id)
+        res_json = document_tools.list_documents(user_id)
         parsed = json.loads(res_json)
         
         if isinstance(parsed, dict) and "error" in parsed:
@@ -64,14 +64,14 @@ def list_documents(tenant_id: str = "default") -> Any:
         raise HTTPException(status_code=500, detail=str(e))
 
 class DocumentDeleteRequest(BaseModel):
-    tenant_id: str
+    user_id: str
     document_name: str
     public_id: str = None
 
 @router.delete("")
 def delete_document(request: DocumentDeleteRequest) -> Any:
     """
-    Deletes a document from Qdrant and Cloudinary for the given tenant.
+    Deletes a document from Qdrant and Cloudinary for the given user.
     """
     try:
         sys.path.insert(0, mcp_dir)
@@ -79,7 +79,7 @@ def delete_document(request: DocumentDeleteRequest) -> Any:
         sys.path.pop(0)
         
         # Call the tool directly to avoid anyio TaskGroup collisions in FastAPI
-        res_json = document_tools.delete_document(request.tenant_id, request.document_name, request.public_id)
+        res_json = document_tools.delete_document(request.user_id, request.document_name, request.public_id)
         parsed = json.loads(res_json)
         
         if isinstance(parsed, dict) and "error" in parsed:

@@ -31,12 +31,8 @@ const refreshCookieOptions = {
 
 export const authController = {
   signup: asyncHandler(async (req, res) => {
-    if (!req.tenant) {
-      return res.status(400).json({ error: 'Tenant context is missing. Please sign up through a valid tenant subdomain.' });
-    }
-
     const { name, email, password } = req.body;
-    const result = await authService.register({ name, email, password, tenantId: req.tenant.id });
+    const result = await authService.register({ name, email, password });
 
     res.cookie('accessToken', result.accessToken, accessCookieOptions);
     res.cookie('refreshToken', result.refreshToken, refreshCookieOptions);
@@ -82,11 +78,10 @@ export const authController = {
     const user = { ...req.user };
     user.encryptedPassword = undefined;
 
-    let role = user.isPlatformAdmin ? 'PLATFORM_ADMIN' : 'EMPLOYEE';
+    let role = 'USER';
 
     res.status(200).json(successResponse('Current user retrieved', {
       user,
-      tenant: req.tenant,
       role,
     }));
   }),

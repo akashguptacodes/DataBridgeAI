@@ -25,14 +25,12 @@ export const authRepository = {
   },
 
   /**
-   * Create a new user and assign them to an existing tenant.
-   * Runs in a Prisma Transaction to ensure atomic creation.
+   * Creates a new user in the database.
    */
-  async registerUserToTenant(userData, tenantId) {
+  async registerUser(userData) {
     const user = await prisma.user.create({
       data: {
         ...userData,
-        tenantId: tenantId,
       },
     });
     return { user };

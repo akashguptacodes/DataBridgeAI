@@ -14,13 +14,7 @@ import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '.
 import { BadRequestError, AuthenticationError } from '../../errors/index.js';
 
 export const authService = {
-  /**
-   * Registers a new user to an existing tenant.
-   */
-  async register({ name, email, password, tenantId }) {
-    if (!tenantId) {
-      throw new BadRequestError('Tenant context is required to register');
-    }
+  async register({ name, email, password }) {
 
     // 1. Check if user exists
     const existingUser = await authRepository.findUserByEmail(email);
@@ -31,10 +25,9 @@ export const authService = {
     // 2. Hash Password
     const encryptedPassword = await hashPassword(password);
 
-    // 3. Create in DB (Transaction)
-    const { user } = await authRepository.registerUserToTenant(
-      { name, email, encryptedPassword },
-      tenantId
+    // 3. Create in DB
+    const { user } = await authRepository.registerUser(
+      { name, email, encryptedPassword }
     );
 
     // 4. Generate Tokens (bound to User)

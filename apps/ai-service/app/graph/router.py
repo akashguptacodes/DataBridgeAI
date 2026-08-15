@@ -12,10 +12,10 @@ async def route_question(state: GraphState) -> GraphState:
     LLM-based router using Gemini. Returns route, needs_chart, and chart_type.
     """
     question = state.get("question", "")
-    tenant_id = state.get("tenant_id", "default")
+    user_id = state.get("user_id", "default")
     
     try:
-        tables_str = await run_mcp_tool(db_server_path, "list_tables", {"tenant_id": tenant_id})
+        tables_str = await run_mcp_tool(db_server_path, "list_tables", {"user_id": user_id})
         try:
             tables_list = json.loads(tables_str)
             table_names = [t.get("table_name") or t.get("collection") or (t[0] if isinstance(t, list) else str(t)) for t in tables_list]
@@ -35,9 +35,10 @@ async def route_question(state: GraphState) -> GraphState:
     2. DOCUMENT: Document repository containing unstructured text like policies, strategies, manuals.
     
     ROUTES:
+    - If the user explicitly mentions a document, file, PDF, report, or profile, you MUST include DOCUMENT (either DOCUMENT or BOTH).
     - If the user asks about data that clearly matches one of the AVAILABLE TABLES/COLLECTIONS (e.g. sales, posts, users), output DATABASE.
     - If the user asks for policies, strategies, resources, roles, general knowledge, or document contents, output DOCUMENT.
-    - If the question requires comparing numbers (DATABASE) with strategy/policies (DOCUMENT), output BOTH.
+    - If the question requires comparing structured numbers (DATABASE) with unstructured text/policies (DOCUMENT), output BOTH.
     - Default to DOCUMENT if you are unsure whether the answer might be in the knowledge base.
     - ONLY output UNKNOWN if the question is completely nonsensical or objectively unrelated to any possible company data (e.g., weather, capitals).
     

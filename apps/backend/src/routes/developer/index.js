@@ -1,17 +1,16 @@
 import { Router } from 'express';
 import { prisma } from '../../database/client.js';
 import { authenticate } from '../../middlewares/auth.js';
-import { resolveTenant } from '../../middlewares/tenantResolver.js';
-import { authorize } from '../../middlewares/rbac.js';
+
 import crypto from 'crypto';
 
 const router = Router();
 
 // GET /api/v1/developer/keys
-router.get('/keys', authenticate, resolveTenant, authorize('OWNER', 'ADMIN'), async (req, res, next) => {
+router.get('/keys', authenticate, async (req, res, next) => {
   try {
     const keys = await prisma.developerApiKey.findMany({
-      where: { tenantId: req.tenant.id },
+      where: { userId: req.user.id },
       select: { id: true, name: true, createdAt: true, lastUsed: true }
     });
     res.json(keys);
@@ -21,7 +20,7 @@ router.get('/keys', authenticate, resolveTenant, authorize('OWNER', 'ADMIN'), as
 });
 
 // POST /api/v1/developer/keys
-router.post('/keys', authenticate, resolveTenant, authorize('OWNER', 'ADMIN'), async (req, res, next) => {
+router.post('/keys', authenticate, async (req, res, next) => {
   try {
     const { name } = req.body;
     
@@ -35,7 +34,7 @@ router.post('/keys', authenticate, resolveTenant, authorize('OWNER', 'ADMIN'), a
     
     const newKey = await prisma.developerApiKey.create({
       data: {
-        tenantId: req.tenant.id,
+        userId: req.user.id,
         name: name || 'Default Key',
         keyHash
       }
@@ -49,10 +48,10 @@ router.post('/keys', authenticate, resolveTenant, authorize('OWNER', 'ADMIN'), a
 });
 
 // DELETE /api/v1/developer/keys/:id
-router.delete('/keys/:id', authenticate, resolveTenant, authorize('OWNER', 'ADMIN'), async (req, res, next) => {
+router.delete('/keys/:id', authenticate, async (req, res, next) => {
   try {
     await prisma.developerApiKey.deleteMany({
-      where: { id: req.params.id, tenantId: req.tenant.id }
+      where: { id: req.params.id, userId: req.user.id }
     });
     res.json({ success: true });
   } catch (error) {
@@ -70,8 +69,7 @@ router.post('/verify', async (req, res, next) => {
     const keyHash = crypto.createHash('sha256').update(apiKey).digest('hex');
     
     const devKey = await prisma.developerApiKey.findFirst({
-      where: { keyHash },
-      include: { tenant: true }
+      where: { keyHash }
     });
     
     if (!devKey) return res.status(401).json({ error: 'Invalid API Key' });
@@ -82,7 +80,7 @@ router.post('/verify', async (req, res, next) => {
       data: { lastUsed: new Date() }
     });
     
-    res.json({ tenant_id: devKey.tenantId, tenant_slug: devKey.tenant.slug });
+    res.json({ user_id: devKey.userId });
   } catch (error) {
     next(error);
   }

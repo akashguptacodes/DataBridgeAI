@@ -14,7 +14,7 @@ class ChatService:
     """
 
     async def process_chat(self, request: ChatRequest) -> ChatResponse:
-        logger.info(f"Processing chat for tenant {request.tenant_id}")
+        logger.info(f"Processing chat for user {request.user_id}")
         
         # Placeholder for LangGraph Agent execution
         dummy_message = Message(

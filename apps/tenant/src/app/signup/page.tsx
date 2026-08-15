@@ -38,8 +38,8 @@ export default function SignupPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50">
       <div className="w-full max-w-md mx-4">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-slate-800">Join Tenant</h1>
-          <p className="text-slate-500 mt-2">Create your employee account</p>
+          <h1 className="text-3xl font-bold text-slate-800">Join DataBridgeAI</h1>
+          <p className="text-slate-500 mt-2">Create your account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white rounded-xl p-8 shadow-sm border border-slate-200">

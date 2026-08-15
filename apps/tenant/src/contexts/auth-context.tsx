@@ -8,7 +8,6 @@ type AuthUser = {
   name: string;
   email: string;
   isPlatformAdmin: boolean;
-  tenant: { id: string; name: string; slug: string } | null;
 };
 
 type AuthContextValue = {
@@ -43,13 +42,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (res.ok) {
         const json = await res.json();
         const data = json.data || json;
-        const tenantData = data.tenant ? { id: data.tenant.id, name: data.tenant.name, slug: data.tenant.slug } : null;
         setUser({
           id: data.user.id,
           name: data.user.name,
           email: data.user.email,
           isPlatformAdmin: data.user.isPlatformAdmin || false,
-          tenant: tenantData,
         });
       } else {
         setUser(null);

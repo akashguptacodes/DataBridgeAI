@@ -3,13 +3,12 @@ import { logger } from '../../logger/index.js';
 import path from 'path';
 import fs from 'fs';
 import { authenticate } from '../../middlewares/auth.js';
-import { resolveTenant } from '../../middlewares/tenantResolver.js';
-import { authorize } from '../../middlewares/rbac.js';
+
 
 const router = Router();
 
 // POST /api/v1/chat
-router.post('/', authenticate, resolveTenant, authorize('OWNER', 'ADMIN', 'ANALYST'), async (req, res, next) => {
+router.post('/', authenticate, async (req, res, next) => {
   try {
     const { question } = req.body;
     
@@ -30,7 +29,7 @@ router.post('/', authenticate, resolveTenant, authorize('OWNER', 'ADMIN', 'ANALY
       },
       body: JSON.stringify({
         question,
-        tenant_id: req.tenant.slug
+        user_id: req.user.id
       })
     });
     

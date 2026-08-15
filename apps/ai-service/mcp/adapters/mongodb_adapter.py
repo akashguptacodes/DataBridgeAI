@@ -44,7 +44,7 @@ class MongoDBAdapter(DatabaseAdapter):
             query_dict = json.loads(query)
             
             collection_name = query_dict.get("collection")
-            pipeline = query_dict.get("pipeline", [])
+            pipeline = query_dict.get("pipeline") or []
             
             if not collection_name:
                 return "Error: Missing 'collection' in query JSON."

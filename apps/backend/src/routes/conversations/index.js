@@ -2,15 +2,12 @@ import { Router } from 'express';
 import { prisma } from '../../database/client.js';
 import { logger } from '../../logger/index.js';
 import { authenticate } from '../../middlewares/auth.js';
-import { resolveTenant } from '../../middlewares/tenantResolver.js';
-import { authorize } from '../../middlewares/rbac.js';
+
 
 const router = Router();
 
-// Ensure all conversation routes are authenticated and have a tenant resolved
+// Ensure all conversation routes are authenticated
 router.use(authenticate);
-router.use(resolveTenant);
-router.use(authorize('OWNER', 'ADMIN', 'ANALYST')); // Ensures user has AI capabilities
 
 // POST /api/v1/conversations - Create a new conversation
 router.post('/', async (req, res, next) => {
@@ -20,8 +17,7 @@ router.post('/', async (req, res, next) => {
     const conversation = await prisma.conversation.create({
       data: {
         title,
-        userId: req.user.id,
-        tenantId: req.tenant.id
+        userId: req.user.id
       }
     });
     
@@ -36,8 +32,7 @@ router.get('/', async (req, res, next) => {
   try {
     const conversations = await prisma.conversation.findMany({
       where: {
-        userId: req.user.id,
-        tenantId: req.tenant.id
+        userId: req.user.id
       },
       orderBy: {
         updatedAt: 'desc'
@@ -56,8 +51,7 @@ router.get('/:id', async (req, res, next) => {
     const conversation = await prisma.conversation.findFirst({
       where: {
         id: req.params.id,
-        userId: req.user.id,
-        tenantId: req.tenant.id
+        userId: req.user.id
       },
       include: {
         messages: {
@@ -84,8 +78,7 @@ router.delete('/:id', async (req, res, next) => {
     const conversation = await prisma.conversation.findFirst({
       where: {
         id: req.params.id,
-        userId: req.user.id,
-        tenantId: req.tenant.id
+        userId: req.user.id
       }
     });
     
@@ -116,8 +109,7 @@ router.post('/:id/messages', async (req, res, next) => {
     const conversation = await prisma.conversation.findFirst({
       where: {
         id: req.params.id,
-        userId: req.user.id,
-        tenantId: req.tenant.id
+        userId: req.user.id
       }
     });
     
@@ -151,7 +143,7 @@ router.post('/:id/messages', async (req, res, next) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         question,
-        tenant_id: req.tenant.slug // Pass slug as tenant_id to Python service
+        user_id: req.user.id // Pass user_id to Python service
       })
     });
     

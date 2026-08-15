@@ -19,11 +19,11 @@ async def get_status():
 
 class RunAgentRequest(BaseModel):
     question: str
-    tenant_id: str
+    user_id: str
 
 @router.post("/agent/run")
 async def run_agent(req: RunAgentRequest):
     """
     Executes the AI orchestration LangGraph using MCP servers.
     """
-    return await agent_service.run_agent(req.question, req.tenant_id)
+    return await agent_service.run_agent(req.question, req.user_id)

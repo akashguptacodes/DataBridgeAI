@@ -1,7 +1,7 @@
 import os
 import uuid
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue
+from qdrant_client.models import Distance, VectorParams, PointStruct, Filter, FieldCondition, MatchValue, PayloadSchemaType
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pypdf import PdfReader
@@ -41,7 +41,7 @@ COLLECTION_NAME = "documents"
 # Initialize Gemini Embeddings
 embeddings_model = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-2")
 
-# Ensure Qdrant collection exists (Gemini embedding-001 outputs 768-dimensional vectors)
+# Ensure Qdrant collection exists (Gemini embedding-2 outputs 3072-dimensional vectors)
 try:
     client.get_collection(COLLECTION_NAME)
 except Exception:
@@ -49,6 +49,16 @@ except Exception:
         collection_name=COLLECTION_NAME,
         vectors_config=VectorParams(size=3072, distance=Distance.COSINE),
     )
+
+# Ensure payload index exists for filtered queries (required by Qdrant Cloud)
+try:
+    client.create_payload_index(
+        collection_name=COLLECTION_NAME,
+        field_name="user_id",
+        field_schema=PayloadSchemaType.KEYWORD,
+    )
+except Exception:
+    pass  # Index already exists
 
 def extract_text(file_path: str) -> str:
     """Helper to extract text from PDF, DOCX, or TXT."""
@@ -65,7 +75,7 @@ def extract_text(file_path: str) -> str:
     else:
         raise ValueError(f"Unsupported file format: {ext}")
 
-def process_and_store_document(tenant_id: str, file_path: str) -> dict:
+def process_and_store_document(user_id: str, file_path: str) -> dict:
     """Reads a file, chunks it, generates embeddings, stores in Qdrant, and uploads to Cloudinary."""
     document_name = os.path.basename(file_path)
     
@@ -73,7 +83,7 @@ def process_and_store_document(tenant_id: str, file_path: str) -> dict:
     try:
         upload_result = cloudinary.uploader.upload(
             file_path, 
-            folder=f"databridgeai/documents/{tenant_id}", 
+            folder=f"databridgeai/documents/{user_id}", 
             resource_type="raw"
         )
         cloudinary_url = upload_result.get("secure_url")
@@ -101,7 +111,7 @@ def process_and_store_document(tenant_id: str, file_path: str) -> dict:
                 id=str(uuid.uuid4()),
                 vector=vector,
                 payload={
-                    "tenant_id": tenant_id,
+                    "user_id": user_id,
                     "document_name": document_name,
                     "chunk_index": i,
                     "source": file_path,
@@ -120,8 +130,8 @@ def process_and_store_document(tenant_id: str, file_path: str) -> dict:
         "success": True
     }
 
-def search_in_qdrant(tenant_id: str, query: str, top_k: int = 3) -> list:
-    """Embeds the query and performs a similarity search in Qdrant, filtered by tenant."""
+def search_in_qdrant(user_id: str, query: str, top_k: int = 3) -> list:
+    """Embeds the query and performs a similarity search in Qdrant, filtered by user."""
     query_vector = embeddings_model.embed_query(query)
     
     # Vector Search (Use query_points in new Qdrant versions)
@@ -130,7 +140,7 @@ def search_in_qdrant(tenant_id: str, query: str, top_k: int = 3) -> list:
         query=query_vector,
         limit=top_k,
         query_filter=Filter(
-            must=[FieldCondition(key="tenant_id", match=MatchValue(value=tenant_id))]
+            must=[FieldCondition(key="user_id", match=MatchValue(value=user_id))]
         )
     )
     
@@ -141,25 +151,25 @@ def search_in_qdrant(tenant_id: str, query: str, top_k: int = 3) -> list:
         "score": hit.score
     } for hit in search_result.points]
 
-def list_tenant_documents(tenant_id: str) -> list:
-    """Lists unique document names uploaded by a tenant."""
+def list_user_documents(user_id: str) -> list:
+    """Lists unique document names uploaded by a user."""
     # Scroll retrieves points matching the filter. In production, an auxiliary DB is better for listing.
     records, _ = client.scroll(
         collection_name=COLLECTION_NAME,
-        scroll_filter=Filter(must=[FieldCondition(key="tenant_id", match=MatchValue(value=tenant_id))]),
+        scroll_filter=Filter(must=[FieldCondition(key="user_id", match=MatchValue(value=user_id))]),
         limit=1000,
         with_payload=["document_name"]
     )
     docs = set(record.payload.get("document_name") for record in records if record.payload)
     return list(docs)
 
-def delete_tenant_document(tenant_id: str, document_name: str) -> bool:
-    """Deletes all chunks belonging to a specific document for a tenant."""
+def delete_user_document(user_id: str, document_name: str) -> bool:
+    """Deletes all chunks belonging to a specific document for a user."""
     client.delete(
         collection_name=COLLECTION_NAME,
         points_selector=Filter(
             must=[
-                FieldCondition(key="tenant_id", match=MatchValue(value=tenant_id)),
+                FieldCondition(key="user_id", match=MatchValue(value=user_id)),
                 FieldCondition(key="document_name", match=MatchValue(value=document_name))
             ]
         )

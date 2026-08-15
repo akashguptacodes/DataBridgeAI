@@ -8,7 +8,7 @@
  * =============================================================================
  */
 
-export type { Tenant, TenantPlan, TenantSettings, TenantFeatures } from "./tenant";
+
 export type { User, UserRole } from "./user";
 export type { NavItem, NavGroup } from "./navigation";
 export type { ApiResponse, ApiError, PaginationMeta } from "./api";

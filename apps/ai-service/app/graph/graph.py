@@ -15,8 +15,8 @@ chart_server_path = os.path.join(base_dir, "mcp", "chart_server.py")
 async def fetch_database(state: GraphState) -> GraphState:
     """Connects to DB MCP, generates dynamic SQL, validates it, and executes."""
     try:
-        tenant_id = state.get('tenant_id', 'default')
-        tables_str = await run_mcp_tool(db_server_path, "list_tables", {"tenant_id": tenant_id})
+        user_id = state.get('user_id', 'default')
+        tables_str = await run_mcp_tool(db_server_path, "list_tables", {"user_id": user_id})
         
         # Try to parse tables_str as JSON to get the table names
         try:
@@ -24,13 +24,13 @@ async def fetch_database(state: GraphState) -> GraphState:
             schemas = []
             for t in tables_list[:5]: # Limit to first 5 to avoid token bloat
                 t_name = t.get("table_name") or t.get("collection") or (t[0] if isinstance(t, list) else str(t))
-                schema_str = await run_mcp_tool(db_server_path, "describe_table", {"tenant_id": tenant_id, "table_name": t_name})
+                schema_str = await run_mcp_tool(db_server_path, "describe_table", {"user_id": user_id, "table_name": t_name})
                 schemas.append(f"Table/Collection '{t_name}' schema: {schema_str}")
             tables_res = "\n".join(schemas)
         except Exception:
             tables_res = tables_str # Fallback if parsing fails
 
-        prompt_instructions = await run_mcp_tool(db_server_path, "get_prompt_instructions", {"tenant_id": tenant_id})
+        prompt_instructions = await run_mcp_tool(db_server_path, "get_prompt_instructions", {"user_id": user_id})
         
         sql_prompt = f"""
         Given the following tables/collections available in the database:
@@ -49,7 +49,7 @@ async def fetch_database(state: GraphState) -> GraphState:
         sql = response.choices[0].message.content.strip()
         sql = sql.replace('```sql', '').replace('```json', '').replace('```', '').strip()
         
-        res = await run_mcp_tool(db_server_path, "execute_query", {"tenant_id": tenant_id, "sql": sql})
+        res = await run_mcp_tool(db_server_path, "execute_query", {"user_id": user_id, "sql": sql})
         state["database_result"] = {"query": sql, "result": res}
             
     except Exception as e:
@@ -60,7 +60,7 @@ async def fetch_document(state: GraphState) -> GraphState:
     """Connects to Document RAG MCP Server and executes semantic search."""
     try:
         res = await run_mcp_tool(doc_server_path, "search_documents", {
-            "tenant_id": state.get("tenant_id", "default"), 
+            "user_id": state.get("user_id", "default"), 
             "query": state.get("question", ""),
             "top_k": 2
         })
@@ -84,18 +84,25 @@ async def handle_unknown(state: GraphState) -> GraphState:
 async def generate_chart_node(state: GraphState) -> GraphState:
     """Generates a chart using the Chart MCP Server if required."""
     db_res = state.get("database_result")
+    doc_res = state.get("document_result")
     
-    # We can only chart if we have a valid database result
-    if not db_res or isinstance(db_res, str) or "result" not in db_res:
-        state["chart_result"] = {"error": "No valid structured data to chart."}
+    raw_context = ""
+    if db_res and isinstance(db_res, dict) and "result" in db_res:
+        raw_context += f"DATABASE CONTEXT:\n{db_res['result']}\n"
+    if doc_res:
+        raw_context += f"DOCUMENT CONTEXT:\n{doc_res}\n"
+        
+    if not raw_context.strip():
+        state["chart_result"] = {"error": "No valid data to chart."}
         return state
         
     chart_prompt = f"""
-    The user requested a chart. Extract the data from the raw database result and format it.
+    The user requested a chart. Extract the numerical/categorical data from the raw context and format it.
     
     USER QUESTION: {state.get("question")}
     
-    RAW DATABASE RESULT: {db_res['result']}
+    RAW CONTEXT:
+    {raw_context}
     
     Output a strict JSON object:
     {{
@@ -104,7 +111,7 @@ async def generate_chart_node(state: GraphState) -> GraphState:
         "x_column": "col1",
         "y_column": "col2"
     }}
-    If the RAW DATABASE RESULT is empty or an error, return empty data.
+    If the RAW CONTEXT doesn't contain extractable chart data, return empty data.
     """
     
     try:

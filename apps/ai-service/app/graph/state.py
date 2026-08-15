@@ -2,7 +2,7 @@ from typing import TypedDict, Any, Optional
 
 class GraphState(TypedDict):
     question: str
-    tenant_id: str
+    user_id: str
     route: str
     needs_chart: bool
     chart_type: str

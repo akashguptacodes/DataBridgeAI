@@ -16,8 +16,8 @@ def get_connection():
     
     return psycopg2.connect(database_url, cursor_factory=RealDictCursor)
 
-def get_tenant_connection(tenant_id: str):
-    """Securely fetches tenant database credentials and connects directly to it."""
+def get_user_connection(user_id: str):
+    """Securely fetches user database credentials and connects directly to it."""
     # 1. Connect to the primary DB
     primary_conn = get_connection()
     try:
@@ -25,14 +25,14 @@ def get_tenant_connection(tenant_id: str):
             cursor.execute("""
                 SELECT dc."databaseType", dc.host, dc.port, dc."databaseName", dc.username, dc."encryptedPassword", dc."sslEnabled"
                 FROM "DatabaseConnection" dc
-                JOIN "Tenant" t ON dc."tenantId" = t.id
-                WHERE t.slug = %s OR t.id = %s
-            """, (tenant_id, tenant_id))
+                JOIN "User" t ON dc."userId" = t.id
+                WHERE t.id = %s
+            """, (user_id,))
             
             row = cursor.fetchone()
             
         if not row:
-            raise ValueError(f"No DatabaseConnection found for tenant: {tenant_id}")
+            raise ValueError(f"No DatabaseConnection found for user: {user_id}")
             
         password = row["encryptedPassword"]
         db_type = row.get("databaseType", "POSTGRES")

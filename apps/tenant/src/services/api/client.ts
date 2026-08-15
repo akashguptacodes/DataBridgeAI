@@ -8,7 +8,7 @@
  *
  * Features:
  *   - Base URL configuration from environment
- *   - Request interceptors for Auth (JWT) and Tenant headers
+ *   - Request interceptors for Auth (JWT)
  *   - Response interceptors for global error handling (e.g., 401 redirects)
  *
  * Note: This is an architectural placeholder. Real implementation happens
@@ -32,7 +32,7 @@ export const apiClient = axios.create({
 
 /**
  * Request Interceptor
- * Injects Auth tokens and Tenant identifiers before the request leaves.
+ * Injects Auth tokens before the request leaves.
  */
 apiClient.interceptors.request.use(
   (config) => {
@@ -40,9 +40,6 @@ apiClient.interceptors.request.use(
     // const token = getAuthToken();
     // if (token) config.headers.Authorization = `Bearer ${token}`;
 
-    // TODO: Inject Tenant ID header
-    // const tenantId = getTenantId();
-    // if (tenantId) config.headers["x-tenant-id"] = tenantId;
 
     return config;
   },

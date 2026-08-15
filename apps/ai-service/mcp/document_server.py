@@ -4,12 +4,12 @@ import warnings
 from fastmcp import FastMCP
 import document_tools
 
-def _enforce_tenant(tenant_id: str):
+def _enforce_user(user_id: str):
     try:
-        from app.middleware.mcp_auth import current_tenant_id
-        enforced = current_tenant_id.get(None)
-        if enforced and enforced != tenant_id:
-            raise ValueError(f"Unauthorized: API Key is not authorized for tenant {tenant_id}")
+        from app.middleware.mcp_auth import current_user_id
+        enforced = current_user_id.get(None)
+        if enforced and enforced != user_id:
+            raise ValueError(f"Unauthorized: API Key is not authorized for user {user_id}")
     except ImportError:
         pass # If we run via pure stdio without the app context, allow it.
 
@@ -23,28 +23,28 @@ logger = logging.getLogger("mcp_server")
 mcp = FastMCP("Document RAG MCP Server", log_level="ERROR")
 
 @mcp.tool()
-def ingest_document(tenant_id: str, file_path: str) -> str:
-    """Ingests a document (PDF, TXT, DOCX) into the vector database for a tenant."""
-    _enforce_tenant(tenant_id)
-    return document_tools.ingest_document(tenant_id, file_path)
+def ingest_document(user_id: str, file_path: str) -> str:
+    """Ingests a document (PDF, TXT, DOCX) into the vector database for a user."""
+    _enforce_user(user_id)
+    return document_tools.ingest_document(user_id, file_path)
 
 @mcp.tool()
-def search_documents(tenant_id: str, query: str, top_k: int = 3) -> str:
-    """Searches the tenant's documents for the given query and returns relevant chunks."""
-    _enforce_tenant(tenant_id)
-    return document_tools.search_documents(tenant_id, query, top_k)
+def search_documents(user_id: str, query: str, top_k: int = 3) -> str:
+    """Searches the user's documents for the given query and returns relevant chunks."""
+    _enforce_user(user_id)
+    return document_tools.search_documents(user_id, query, top_k)
 
 @mcp.tool()
-def list_documents(tenant_id: str) -> str:
-    """Lists all documents uploaded by the tenant."""
-    _enforce_tenant(tenant_id)
-    return document_tools.list_documents(tenant_id)
+def list_documents(user_id: str) -> str:
+    """Lists all documents uploaded by the user."""
+    _enforce_user(user_id)
+    return document_tools.list_documents(user_id)
 
 @mcp.tool()
-def delete_document(tenant_id: str, document_name: str) -> str:
-    """Deletes a specific document from the tenant's vector database."""
-    _enforce_tenant(tenant_id)
-    return document_tools.delete_document(tenant_id, document_name)
+def delete_document(user_id: str, document_name: str) -> str:
+    """Deletes a specific document from the user's vector database."""
+    _enforce_user(user_id)
+    return document_tools.delete_document(user_id, document_name)
 
 if __name__ == "__main__":
     try:

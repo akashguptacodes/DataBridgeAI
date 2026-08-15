@@ -15,9 +15,7 @@ export const API_ENDPOINTS = {
   REFRESH_TOKEN: "/api/auth/refresh",
   ME: "/api/auth/me",
 
-  // Tenant
-  TENANT_CONFIG: "/api/tenant/config",
-  
+
   // Dashboard
   DASHBOARD_STATS: "/api/dashboard/stats",
   

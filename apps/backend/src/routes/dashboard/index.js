@@ -2,26 +2,23 @@ import { Router } from 'express';
 import { prisma } from '../../database/client.js';
 import { logger } from '../../logger/index.js';
 import { authenticate } from '../../middlewares/auth.js';
-import { resolveTenant } from '../../middlewares/tenantResolver.js';
-import { authorize } from '../../middlewares/rbac.js';
+
 
 const router = Router();
 
 router.use(authenticate);
-router.use(resolveTenant);
-router.use(authorize());
 
 // GET /api/v1/dashboard/stats
 router.get('/stats', async (req, res, next) => {
   try {
-    const tenantId = req.tenant.id;
+    const userId = req.user.id;
 
     // Run aggregations in parallel
     const [totalConversations, totalDocuments, recentMessages] = await Promise.all([
-      prisma.conversation.count({ where: { tenantId } }),
-      prisma.document.count({ where: { tenantId } }),
+      prisma.conversation.count({ where: { userId } }),
+      prisma.document.count({ where: { userId } }),
       prisma.message.findMany({
-        where: { conversation: { tenantId } },
+        where: { conversation: { userId } },
         orderBy: { createdAt: 'desc' },
         take: 5,
         include: { conversation: true }
@@ -30,7 +27,7 @@ router.get('/stats', async (req, res, next) => {
 
     // Also count total messages
     const totalMessages = await prisma.message.count({
-      where: { conversation: { tenantId } }
+      where: { conversation: { userId } }
     });
 
     return res.json({

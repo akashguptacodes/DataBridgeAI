@@ -9,7 +9,7 @@ async def main():
     try:
         await connect(doc_server_path)
         print("Connected!")
-        res = await call_tool("list_documents", {"tenant_id": "default"})
+        res = await call_tool("list_documents", {"user_id": "default"})
         print(f"Result: {res}")
     except Exception as e:
         import traceback

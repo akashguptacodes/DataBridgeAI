@@ -5,15 +5,11 @@ import fs from 'fs';
 import { prisma } from '../../database/client.js';
 import { logger } from '../../logger/index.js';
 import { authenticate } from '../../middlewares/auth.js';
-import { resolveTenant } from '../../middlewares/tenantResolver.js';
-import { authorize } from '../../middlewares/rbac.js';
 
 const router = Router();
 
 // Protect all document routes
 router.use(authenticate);
-router.use(resolveTenant);
-router.use(authorize());
 
 // Configure multer
 const uploadDir = path.join(process.cwd(), 'temp_uploads');
@@ -49,13 +45,13 @@ const upload = multer({
 });
 
 // POST /api/v1/documents/upload
-router.post('/upload', upload.single('file'), authorize('OWNER', 'ADMIN', 'ANALYST'), async (req, res, next) => {
+router.post('/upload', upload.single('file'), async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded or unsupported file type' });
     }
 
-    const tenant_id = req.tenant.slug; // Trust backend resolution
+    const user_id = req.user.id;
     const filePath = req.file.path; // Absolute path on the shared local filesystem
     
     logger.info(`Forwarding document ${req.file.originalname} (path: ${filePath}) to AI Service`);
@@ -67,7 +63,7 @@ router.post('/upload', upload.single('file'), authorize('OWNER', 'ADMIN', 'ANALY
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        tenant_id,
+        user_id,
         file_path: filePath
       })
     });
@@ -84,7 +80,7 @@ router.post('/upload', upload.single('file'), authorize('OWNER', 'ADMIN', 'ANALY
     if (data.success && data.cloudinary_url) {
       await prisma.document.create({
         data: {
-          tenantId: req.tenant.id,
+          userId: req.user.id,
           name: req.file.originalname,
           cloudinaryUrl: data.cloudinary_url,
           cloudinaryPublicId: data.cloudinary_public_id || ''
@@ -109,7 +105,7 @@ router.post('/upload', upload.single('file'), authorize('OWNER', 'ADMIN', 'ANALY
 router.get('/', async (req, res, next) => {
   try {
     const documents = await prisma.document.findMany({
-      where: { tenantId: req.tenant.id },
+      where: { userId: req.user.id },
       orderBy: { createdAt: 'desc' }
     });
     return res.json({ documents });
@@ -120,12 +116,12 @@ router.get('/', async (req, res, next) => {
 });
 
 // DELETE /api/v1/documents/:id
-router.delete('/:id', authorize('OWNER', 'ADMIN', 'ANALYST'), async (req, res, next) => {
+router.delete('/:id', async (req, res, next) => {
   try {
     const doc = await prisma.document.findFirst({
       where: {
         id: req.params.id,
-        tenantId: req.tenant.id
+        userId: req.user.id
       }
     });
 
@@ -139,7 +135,7 @@ router.delete('/:id', authorize('OWNER', 'ADMIN', 'ANALYST'), async (req, res, n
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        tenant_id: req.tenant.slug,
+        user_id: req.user.id,
         document_name: doc.name,
         public_id: doc.cloudinaryPublicId
       })

@@ -21,14 +21,12 @@ export interface User {
   /** Display name */
   name: string;
 
-  /** User's role within their tenant */
+  /** User's role */
   role: UserRole;
 
   /** URL to the user's avatar image */
   avatarUrl: string | null;
 
-  /** ID of the tenant this user belongs to */
-  tenantId: string;
 
   /** ISO 8601 creation timestamp */
   createdAt: string;
