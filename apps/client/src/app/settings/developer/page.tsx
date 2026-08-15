@@ -147,42 +147,36 @@ export default function DeveloperSettings() {
         <div>
           <h2 className="text-xl font-semibold text-white flex items-center gap-2">
             <Server className="w-5 h-5 text-indigo-400" />
-            Claude Desktop Connection
+            Claude Desktop & Cursor Connection
           </h2>
           <p className="text-sm text-gray-400 mt-1">
-            To connect DataBridgeAI to your local Claude Desktop or Cursor IDE, you must download our local connection proxy script.
+            To connect DataBridgeAI to your local Claude Desktop or Cursor IDE, you can use the official MCP proxy. No downloads required!
           </p>
-        </div>
-
-        <div className="pt-2">
-          <a
-            href="/databridge-mcp.js"
-            download
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors font-medium text-sm"
-          >
-            <Copy className="w-4 h-4" />
-            Download databridge-mcp.js
-          </a>
         </div>
         
         <p className="text-sm text-gray-400 mt-4">
-          Save the downloaded file to your computer, then copy this configuration into your 
-          <code className="text-xs bg-black/40 px-2 py-0.5 rounded mx-1">claude_desktop_config.json</code> or Cursor MCP settings.
+          Simply copy this configuration into your 
+          <code className="text-xs bg-black/40 px-2 py-0.5 rounded mx-1">claude_desktop_config.json</code> or use the same URL and Headers in your Cursor MCP settings.
         </p>
 
         <div className="relative group">
           <button
             onClick={() => copyToClipboard(`{
   "mcpServers": {
-    "databridge_database": {
-      "command": "node",
-      "args": [
-        "/path/to/where/you/saved/databridge-mcp.js",
-        "--api-key",
-        "YOUR_API_KEY_HERE",
-        "--base-url",
-        "${process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '') : 'https://your-ai-service.com'}"
-      ]
+    "DataBridgeAI_Database": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/proxy", "${process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '') : 'https://your-ai-service.com'}/mcp/database"],
+      "env": { "AUTHORIZATION": "Bearer YOUR_API_KEY_HERE" }
+    },
+    "DataBridgeAI_Documents": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/proxy", "${process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '') : 'https://your-ai-service.com'}/mcp/documents"],
+      "env": { "AUTHORIZATION": "Bearer YOUR_API_KEY_HERE" }
+    },
+    "DataBridgeAI_Charts": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/proxy", "${process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '') : 'https://your-ai-service.com'}/mcp/charts"],
+      "env": { "AUTHORIZATION": "Bearer YOUR_API_KEY_HERE" }
     }
   }
 }`)}
@@ -193,15 +187,20 @@ export default function DeveloperSettings() {
           <pre className="bg-black p-4 rounded-xl overflow-x-auto text-sm text-gray-300 font-mono">
             {`{
   "mcpServers": {
-    "databridge_database": {
-      "command": "node",
-      "args": [
-        "/path/to/where/you/saved/databridge-mcp.js",
-        "--api-key",
-        "YOUR_API_KEY_HERE",
-        "--base-url",
-        "${process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '') : 'https://your-ai-service.com'}"
-      ]
+    "DataBridgeAI_Database": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/proxy", "${process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '') : 'https://your-ai-service.com'}/mcp/database"],
+      "env": { "AUTHORIZATION": "Bearer YOUR_API_KEY_HERE" }
+    },
+    "DataBridgeAI_Documents": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/proxy", "${process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '') : 'https://your-ai-service.com'}/mcp/documents"],
+      "env": { "AUTHORIZATION": "Bearer YOUR_API_KEY_HERE" }
+    },
+    "DataBridgeAI_Charts": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/proxy", "${process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace('/api/v1', '') : 'https://your-ai-service.com'}/mcp/charts"],
+      "env": { "AUTHORIZATION": "Bearer YOUR_API_KEY_HERE" }
     }
   }
 }`}
